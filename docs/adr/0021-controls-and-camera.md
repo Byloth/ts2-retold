@@ -326,6 +326,13 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
       over the next twelve pictures, fainter each time, a fifth of a
       second at sixty frames. Nothing waits: the view changes at once, as
       in the original.
+20. **The view set before the visor does not come back after it**
+    (2026-11-29, the owner). He looked up, entered the visor, followed
+    an enemy down, left the visor, and found the camera looking up
+    again: the view he had set for the camera that follows was still
+    kept. In the visor it is now dropped, so on leaving the camera goes
+    to its own place behind the character, level, as the game has it.
+    Seen in the frames of the `leave` recording.
 
 ## Still to build
 

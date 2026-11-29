@@ -380,6 +380,11 @@ pub fn aim_visor(m: &mut Machine) -> Result<(), Stop> {
     let camera = m.cpu.regs[5];
     // The visor turns the camera itself: no tilt of the follower's is in it.
     m.os.controls.tilt_applied = 0;
+    // Nor does the view the player had set before the visor outlast it:
+    // he has looked elsewhere since, and on leaving the camera goes to
+    // its own place behind the character, as the game has it.
+    m.os.controls.view = None;
+    m.os.controls.left_alone = 0;
     let step = m.cpu.regs[3] as i32;
     sway_view(m, camera, step)?;
     let [sideways, down] = player_turn(m, step);
