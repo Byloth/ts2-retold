@@ -19,6 +19,14 @@ use crate::pe::{Image, Section};
 /// The name of the section the other language's texts are put in.
 pub const SECTION: &str = ".lang";
 
+/// The places of the reference build that hold the address of the record
+/// of a sheet of pictures which are words, drawn in each language on its
+/// own disc and laid out differently on each: the loading screens'
+/// "loading" and "press jump" (sheet 0x80, set at `0x4525C4`).
+const WORD_SHEETS: [u32; 1] = [0x0045_25CA];
+/// The most pictures such a sheet has in any build.
+const MOST_PICTURES: usize = 4;
+
 /// A place of the reference build that now refers to another text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Moved {
@@ -176,6 +184,45 @@ impl<'a> Hybrid<'a> {
             self.write(site, now);
             self.moved.push(Moved { site, from, to, now });
         }
+    }
+
+    /// Makes the places of the reference that refer to a sheet of
+    /// pictures drawn with words refer to the other build's record of that
+    /// sheet: where on the page each picture is, and how big. The pictures
+    /// themselves are on the other disc's page. Returns the places that
+    /// have no pair in the other build, which are left alone.
+    ///
+    /// A record is the page, a width and a height for all its pictures,
+    /// and a corner for each; as many corners are carried as any build
+    /// has.
+    pub fn word_sheets(&mut self) -> Vec<u32> {
+        const RECORD: usize = 8 + 2 * MOST_PICTURES;
+        let mut unpaired = Vec::new();
+        for site in WORD_SHEETS {
+            let pair = self.pairing.sites.iter().find(|&&(here, _)| here == site);
+            let Some(&(_, other_site)) = pair else {
+                unpaired.push(site);
+                continue;
+            };
+            let (reference, other) = (self.reference, self.other);
+            let record = |image: &Image, site: u32| {
+                let at = image.read_u32(site)?;
+                let section = image.sections.iter().find(|section| section.contains(at))?;
+                let from = (at - section.va) as usize;
+                Some(section.data.get(from..from + RECORD)?.to_vec())
+            };
+            let (Some(old), Some(new)) = (record(reference, site), record(other, other_site)) else {
+                unpaired.push(site);
+                continue;
+            };
+            if old != new {
+                let at = self.section_va + self.texts.len() as u32;
+                self.texts.extend_from_slice(&new);
+                self.texts.resize(self.texts.len().next_multiple_of(4), 0);
+                self.write(site, at);
+            }
+        }
+        unpaired
     }
 
     /// Puts a text of the project's making beside the other build's.

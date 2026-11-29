@@ -327,17 +327,18 @@ out of here into the roadmap or an ADR when work on them starts.
 
 ## Languages: words that are pictures
 
-- **The loading screens' words are drawn in the wrong place in another
-  language.** "Loading..." and "press jump" are pictures on the page the
-  levels' typeface shares, drawn in each language on its own disc; the
-  atlas used to replace the whole page with the reference's, so they came
-  out in English, and now only the typeface's cells are replaced. But the
-  reference's code draws one strip of the page for each (rows 201 to 233
-  for "loading"), and the Italian page has two lines for each, elsewhere:
-  what shows is "CARICAMENTO" with the foot of the line above it. Where
-  the reference's code has that strip, and what the Italian build's has in
-  its place, is still to find (not a sprite sheet's record: those are the
-  same in the two builds).
+- **The loading screens' words in French and Spanish.** "Loading..."
+  and "press jump" are pictures of sheet 0x80, on the page the levels'
+  typeface shares, drawn in each language on its own disc. The page is
+  the language's own now (only the typeface's cells are the atlas's), and
+  the sheet's record, which says where each picture is and how big, is
+  the other build's (`Hybrid::word_sheets`): Italian is right, seen on the
+  screen. The French and Spanish builds have three pictures where the
+  reference and the Italian have two (the prompt in two, then "loading"),
+  and their code draws them differently: with the reference's code their
+  second picture, half the prompt, is drawn for "loading". Not looked at
+  on the screen. It wants the prompt drawn as text (the owner's note 1)
+  or a record for each word.
 
 ## Recordings that no longer replay
 

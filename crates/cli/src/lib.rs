@@ -1009,6 +1009,9 @@ fn in_another_language(reference: Image) -> Result<(Image, &'static str), String
     let mut hybrid = andy_recomp::language::Hybrid::new(&reference, &other, &pairing);
     hybrid.texts(&[]);
     let between = hybrid.texts_between();
+    for site in hybrid.word_sheets() {
+        println!("          left as it is: the sheet of words referred to at {site:#x}, which has no pair");
+    }
     let transplant = hybrid.finish();
     println!("language  {build}: {} places refer to its texts", transplant.moved.len());
     // What could not be told apart stays in the reference's language: said
