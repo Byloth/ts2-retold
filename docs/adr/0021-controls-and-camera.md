@@ -197,6 +197,20 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     the camera turned a quarter away from the character, the view on
     aiming stays where it was, where the original's swings back.
 
+15. **Return accepts in menus** (`return-accepts`, the owner's note 1).
+    The menus read two words, this frame's mask of actions and the last
+    one's, kept by `0x452180`; accepting is the jump's action. At that
+    function's `ret` a press of Return that began while a menu or a prompt
+    was up gives the mask the accept and takes from it the action Return
+    is bound to (the pause menu's), until the key is let go; and where the
+    character's pad word is made from the mask (`0x49EBA5`) an accept that
+    is Return's alone is left out. "A menu or a prompt is up" is read from
+    the game's state: the scene is not a level's, or in a level it is
+    paused, a loading screen is up, a dialogue or a token's prompt waits.
+    Return is the key itself and not whatever is bound to the pause menu.
+    `UNVERIFIED`: the dialogue box and the token's prompt, which no
+    recording reaches.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

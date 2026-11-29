@@ -10,7 +10,7 @@ use andy_cpu::interp::Fault;
 
 use crate::mods::{
     DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, ONE_TYPEFACE, ORBIT_CAMERA,
-    SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, VISOR_KEEPS_VIEW, WALKING_KEYS,
+    RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, VISOR_KEEPS_VIEW, WALKING_KEYS,
 };
 use crate::{Machine, Stop};
 
@@ -54,6 +54,26 @@ pub fn replacement_points() -> Vec<u32> {
 }
 
 pub static REPLACEMENTS: &[Replacement] = &[
+    Replacement {
+        modification: RETURN_ACCEPTS,
+        address: |_| crate::controls::MASKS_KEPT,
+        name: "Return among the menus' actions",
+        callee_pops: 0,
+        resume: None,
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::controls::return_accepts,
+    },
+    Replacement {
+        modification: RETURN_ACCEPTS,
+        address: |_| crate::controls::PAD_MADE,
+        name: "the mask the character's pad is made from",
+        callee_pops: 0,
+        resume: Some(crate::controls::PAD_MADE_FROM),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::controls::pad_without_accept,
+    },
     Replacement {
         modification: VISOR_KEEPS_VIEW,
         address: |_| crate::camera::VISOR_ENTERED,

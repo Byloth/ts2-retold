@@ -93,6 +93,12 @@ pub struct Controls {
     /// being turned by the player, and the angle sideways he put it at.
     pub(crate) left_alone: i32,
     pub(crate) yaw_put: u32,
+    /// Return in menus: whether it was down at the last frame, whether
+    /// its press is an accept, and whether the accept in this frame's mask
+    /// is its and nothing else's.
+    return_down: bool,
+    return_is_accept: bool,
+    accept_added: bool,
     /// Whether the visor is on because a button is held.
     visor_held: bool,
     /// Whether the last frame's mask had the visor's action from here: the
@@ -122,6 +128,9 @@ impl Default for Controls {
             tilt_applied: 0,
             left_alone: 0,
             yaw_put: 0,
+            return_down: false,
+            return_is_accept: false,
+            accept_added: false,
             visor_held: false,
             visor_asked: false,
         }
@@ -268,6 +277,86 @@ pub fn add_the_mouse(m: &mut Machine) -> Result<(), Stop> {
         let actions = m.game_half(ACTIONS)?;
         m.set_game_half(ACTIONS, actions | added)?;
     }
+    Ok(())
+}
+
+/// The function that keeps the last frame's mask of actions and takes
+/// this frame's (`0x452180`): its `ret`. The two words it leaves are what
+/// the menus read.
+pub const MASKS_KEPT: u32 = 0x0045_219F;
+const MASK_NOW: u32 = 0x0088_279C;
+/// Where the character's pad word is made from that mask (`0x49EBA0`):
+/// the instruction that loads the mask into `dx`, and the one after it.
+pub const PAD_MADE: u32 = 0x0049_EBA5;
+pub const PAD_MADE_FROM: u32 = 0x0049_EBAC;
+/// Return and the number pad's Enter, by their scan codes.
+const RETURN_KEYS: [u32; 2] = [0x1C, 0x9C];
+const ACCEPT: u32 = 0x4000;
+const MENU: u32 = 0x0008;
+/// The scene: 0 the front end, 1 to 15 a level, 16 the choice of a level.
+const SCENE: u32 = 0x0088_278C;
+const LEVEL_SCENES: std::ops::RangeInclusive<u32> = 1..=15;
+/// In a level: not 0 while it is paused; 0 while a loading screen or its
+/// "press jump" is up; both not 0 while a dialogue box waits; 9 while the
+/// prompt of a token waits.
+const PAUSED: u32 = 0x0052_B818;
+const BACKDROP: u32 = 0x004F_7400;
+const DIALOGUE: [u32; 2] = [0x0050_A1F8, 0x0050_A518];
+const TOKEN_PROMPT: u32 = 0x0083_0CC4;
+
+/// Whether a menu or a prompt is taking the player's input, and not the
+/// character: read from the game's own state.
+fn a_menu_is_up(m: &mut Machine) -> Result<bool, Stop> {
+    if !LEVEL_SCENES.contains(&m.game_word(SCENE)?) {
+        return Ok(true);
+    }
+    Ok(m.game_half(PAUSED)? != 0
+        || m.game_word(BACKDROP)? == 0
+        || (m.game_word(DIALOGUE[0])? != 0 && m.game_word(DIALOGUE[1])? != 0)
+        || m.game_word(TOKEN_PROMPT)? == 9)
+}
+
+/// In place of the `ret` of the function that takes the frame's mask of
+/// actions: Return accepts in menus and prompts, as the space bar does.
+///
+/// A press of Return that begins while a menu or a prompt is up is an
+/// accept until the key is let go: the action the menus take as "accept"
+/// (the jump's) is in the mask, and the action Return is bound to (the
+/// one that opens and closes the pause menu) is not, so that accepting in
+/// the pause menu does not also close it. A press that begins while the
+/// character is played is what it always was.
+pub fn return_accepts(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.instructions += 1;
+    let mut down = false;
+    for key in RETURN_KEYS {
+        down |= m.memory.read(KEYS + key, 1).unwrap_or(0) != 0;
+    }
+    let began = down && !m.os.controls.return_down;
+    m.os.controls.return_down = down;
+    if !down {
+        m.os.controls.return_is_accept = false;
+    } else if began {
+        m.os.controls.return_is_accept = a_menu_is_up(m)?;
+    }
+    m.os.controls.accept_added = false;
+    if m.os.controls.return_is_accept {
+        let mask = m.game_half(MASK_NOW)?;
+        m.os.controls.accept_added = mask & ACCEPT == 0;
+        m.set_game_half(MASK_NOW, mask & !MENU | ACCEPT)?;
+    }
+    Ok(())
+}
+
+/// In place of the instruction that loads the mask the character's pad
+/// word is made from: an accept that Return gave is not the character's
+/// to jump on.
+pub fn pad_without_accept(m: &mut Machine) -> Result<(), Stop> {
+    let mut mask = m.game_half(MASK_NOW)?;
+    if m.os.controls.accept_added {
+        mask &= !ACCEPT;
+    }
+    m.cpu.regs[2] = m.cpu.regs[2] & !0xFFFF | mask;
+    m.cpu.instructions += 1;
     Ok(())
 }
 

@@ -41,6 +41,7 @@ pub const RENDER_SCALE: &str = "render-scale";
 pub const DRAW_DISTANCE: &str = "draw-distance";
 pub const THIRTY_FRAMES: &str = "thirty-frames";
 pub const STEADY_PACE: &str = "steady-pace";
+pub const RETURN_ACCEPTS: &str = "return-accepts";
 pub const VISOR_KEEPS_VIEW: &str = "visor-keeps-view";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
@@ -177,6 +178,18 @@ pub static CATALOGUE: &[Modification] = &[
                   tilt. The original turns the view to where the character faces, and level, so that \
                   with the camera turned away from him the view swings round on aiming. Decided by the \
                   owner.",
+    },
+    Modification {
+        id: RETURN_ACCEPTS,
+        class: Class::Feature,
+        affects_simulation: false,
+        enabled_by_default: true,
+        summary: "Return accepts in menus and prompts, beside the space bar (ADR 0021): a press of Return \
+                  (or the number pad's Enter) that begins while a menu, a loading screen's prompt, a \
+                  dialogue or the pause menu is up counts as the menus' accept, and not as the action \
+                  Return is bound to, until the key is let go. In the original accepting is the jump's \
+                  key alone, and Return in the pause menu closes it and opens it again. While the \
+                  character is played Return is what it was. Decided by the owner.",
     },
     Modification {
         id: WALKING_KEYS,
