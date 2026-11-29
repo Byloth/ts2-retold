@@ -389,3 +389,12 @@ only how it is steered.
 7. **Walking while aiming**: in the visor W, A, S and D should move the
    character, slowly, instead of fighting the mouse for the aim. Jumping
    there exists already.
+
+Added by the owner the same day:
+
+- On 6: "straight ahead" is where the character faces, and entering the
+  visor makes that the direction the camera had (note 4): the two are
+  never apart while aiming.
+8. **Going between third and first person should be a short passage**, a
+   few tenths of a second: the camera closes in, the picture fades to
+   black and comes back in first person; the same the other way.
