@@ -10,7 +10,7 @@ use andy_cpu::interp::Fault;
 
 use crate::mods::{
     DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, ONE_TYPEFACE, ORBIT_CAMERA,
-    SKIP_MODE_SELECT, THIRTY_FRAMES, WALKING_KEYS,
+    SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, WALKING_KEYS,
 };
 use crate::{Machine, Stop};
 
@@ -54,6 +54,16 @@ pub fn replacement_points() -> Vec<u32> {
 }
 
 pub static REPLACEMENTS: &[Replacement] = &[
+    Replacement {
+        modification: STEADY_PACE,
+        address: |_| crate::pace::STEP_WORKED_OUT,
+        name: "the time step of a frame",
+        callee_pops: 0,
+        resume: Some(crate::pace::STEP_WORKED),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::pace::work_step_out,
+    },
     Replacement {
         modification: THIRTY_FRAMES,
         address: |_| crate::pace::STEP_KEPT_ABOVE,

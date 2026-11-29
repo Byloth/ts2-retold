@@ -42,7 +42,7 @@ runs="level:260 pause:200 options:170 options-list:135 en-menu:150 mouse-page:20
 
 # Every recording so far was made on the machine at the speed of a
 # computer of the game's time, and with the game setting its own pace.
-pace="--speed 1 --without thirty-frames"
+pace="--speed 1 --without steady-pace"
 
 mkdir -p out/check
 one() {

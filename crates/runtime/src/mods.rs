@@ -40,6 +40,7 @@ pub const WALKING_KEYS: &str = "walking-keys";
 pub const RENDER_SCALE: &str = "render-scale";
 pub const DRAW_DISTANCE: &str = "draw-distance";
 pub const THIRTY_FRAMES: &str = "thirty-frames";
+pub const STEADY_PACE: &str = "steady-pace";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
 pub static CATALOGUE: &[Modification] = &[
@@ -141,10 +142,23 @@ pub static CATALOGUE: &[Modification] = &[
                   costs time on the machine's clock. Decided by the owner.",
     },
     Modification {
-        id: THIRTY_FRAMES,
+        id: STEADY_PACE,
         class: Class::Gameplay,
         affects_simulation: true,
         enabled_by_default: true,
+        summary: "The game's time step is the nearest whole number of sixtieths of a second to the time \
+                  the last frame took (ADR 0023). The original counts the sixtieths in the whole \
+                  milliseconds it measured and adds one unless they come out exactly, so that a frame \
+                  of one picture of the screen, 16 or 17 milliseconds by the clock, is now one sixtieth \
+                  and now two: on a machine fast enough it wavers between sixty frames a second and \
+                  thirty. With this it shows a steady sixty, and what moves goes at the pace it has at \
+                  thirty (the character's walk was measured: within two parts in a hundred).",
+    },
+    Modification {
+        id: THIRTY_FRAMES,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: false,
         summary: "The game shows a steady thirty frames a second (ADR 0023): its time step, which it sets \
                   from how long the last frame took (one to four sixtieths of a second) and waits out, \
                   is kept from being less than two sixtieths. The original shows sixty when its work \
