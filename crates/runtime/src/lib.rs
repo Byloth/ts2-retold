@@ -25,6 +25,7 @@ pub mod mods;
 pub mod options;
 pub mod os;
 pub mod pace;
+pub mod shots;
 pub mod threads;
 pub mod typeface;
 pub mod video;

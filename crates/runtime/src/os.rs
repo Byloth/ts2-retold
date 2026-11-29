@@ -68,6 +68,9 @@ pub struct Os {
     /// The enemies and characters beyond the game's range that are drawn
     /// in this frame all the same (see `crate::distance`).
     pub(crate) far_objects: Vec<u32>,
+    /// Where the scatter of the character's shots has got to in its
+    /// sequence (`crate::shots`).
+    pub(crate) scatter: u32,
     /// The controls the project adds (ADR 0021).
     pub controls: crate::controls::Controls,
     /// A recording of input being played back, if any.
@@ -85,7 +88,14 @@ pub struct Os {
 
 impl Os {
     pub fn new(files: Files) -> Os {
-        let mut os = Os { heap_next: HEAP_START, virtual_next: VIRTUAL_START, files, ..Os::default() };
+        let mut os = Os {
+            heap_next: HEAP_START,
+            virtual_next: VIRTUAL_START,
+            files,
+            // Any number but 0 starts the scatter's sequence.
+            scatter: 0x02F6_E2B1,
+            ..Os::default()
+        };
         // The project's own settings, as the last session left them.
         os.read_settings();
         os

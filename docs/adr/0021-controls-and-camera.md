@@ -211,6 +211,38 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     `UNVERIFIED`: the dialogue box and the token's prompt, which no
     recording reaches.
 
+16. **The visor at any moment, walking in it, and shots without help**
+    (the owner's notes 5, 7 and 6; three modifications, each changing the
+    game). What the game does was read first (`docs/CODE-DISCOVERY.md`,
+    "The visor").
+    - `visor-anywhere`: the stretch of the character's update that takes
+      a press of the visor's action (`0x436872` to `0x4368AF`) enters the
+      visor in the air as on the ground, and no longer stops the
+      character. It stays out under water and in the states whose bit
+      keeps it out (a pole, a long fall or the stun of landing, a stomp,
+      sliding ground): the visor's view assumes an upright character.
+    - `walk-in-visor`: in the visor's function the three reads of the
+      directions (`0x403C70`, `0x403CE6`, `0x403D71`) see none, so the aim
+      is the mouse's alone and walking does not let go of a target; and in
+      the update's visor branch (`0x43698B`) the directions push the
+      character: forwards and backwards by the game's own push along his
+      heading, which in the visor is the view, and sideways by the same
+      push across it, at half the top speed.
+    - `straight-shots`: where a shot fired outside the visor is aimed
+      (`0x434BEA`), it goes along the heading without the mark that asks
+      the game to steer it to the nearest object or turn the character to
+      it, off by a scatter of the modification's own: up to 8 units of
+      angle standing, 48 running. The scatter's sequence is its own and
+      the same every run; the game's table of random numbers is left
+      alone.
+    Seen in recordings: the visor entered while walking and in the middle
+    of a jump; the view moving forwards, right, backwards and left with
+    the aim still; the heading unchanged after eight shots where the
+    original's turned to 0x16F.
+    `UNVERIFIED`: a long fall (it shares its bit with the stun of landing
+    and is kept out), swimming, the pace of half as a feel, and what the
+    owner makes of the scatter.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

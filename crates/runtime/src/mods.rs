@@ -43,6 +43,9 @@ pub const THIRTY_FRAMES: &str = "thirty-frames";
 pub const STEADY_PACE: &str = "steady-pace";
 pub const RETURN_ACCEPTS: &str = "return-accepts";
 pub const VISOR_KEEPS_VIEW: &str = "visor-keeps-view";
+pub const VISOR_ANYWHERE: &str = "visor-anywhere";
+pub const WALK_IN_VISOR: &str = "walk-in-visor";
+pub const STRAIGHT_SHOTS: &str = "straight-shots";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
 pub static CATALOGUE: &[Modification] = &[
@@ -190,6 +193,38 @@ pub static CATALOGUE: &[Modification] = &[
                   Return is bound to, until the key is let go. In the original accepting is the jump's \
                   key alone, and Return in the pause menu closes it and opens it again. While the \
                   character is played Return is what it was. Decided by the owner.",
+    },
+    Modification {
+        id: VISOR_ANYWHERE,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "The visor (first person) can be entered while walking, jumping or falling, and the \
+                  character keeps his speed (ADR 0021). The original enters it only on the ground and \
+                  stops him. It still stays out under water, on a pole, in a long fall and in the other \
+                  states that keep it out, since its view assumes an upright character. Decided by the \
+                  owner.",
+    },
+    Modification {
+        id: WALK_IN_VISOR,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "In the visor (first person) the directions walk the character, forwards, backwards and \
+                  sideways across the view, at half his pace, and the mouse alone aims (ADR 0021). In the \
+                  original the directions turn the aim there and the character stands, and holding one \
+                  lets go of a target. Decided by the owner.",
+    },
+    Modification {
+        id: STRAIGHT_SHOTS,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "A shot fired outside the visor goes straight where the character faces, a little off: \
+                  up to two thirds of a degree standing and about four degrees running (ADR 0021). In \
+                  the original the game helps: it steers the shot to the object nearest his facing, or \
+                  turns him towards it. In the visor a shot goes where it is aimed, as before. Decided \
+                  by the owner.",
     },
     Modification {
         id: WALKING_KEYS,

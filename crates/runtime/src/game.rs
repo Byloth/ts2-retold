@@ -10,7 +10,8 @@ use andy_cpu::interp::Fault;
 
 use crate::mods::{
     DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, ONE_TYPEFACE, ORBIT_CAMERA,
-    RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, VISOR_KEEPS_VIEW, WALKING_KEYS,
+    RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, STRAIGHT_SHOTS, THIRTY_FRAMES, VISOR_ANYWHERE,
+    VISOR_KEEPS_VIEW, WALK_IN_VISOR, WALKING_KEYS,
 };
 use crate::{Machine, Stop};
 
@@ -54,6 +55,66 @@ pub fn replacement_points() -> Vec<u32> {
 }
 
 pub static REPLACEMENTS: &[Replacement] = &[
+    Replacement {
+        modification: STRAIGHT_SHOTS,
+        address: |_| crate::shots::SHOT_AIMED,
+        name: "the aim of a shot outside the visor",
+        callee_pops: 0,
+        resume: Some(crate::shots::SHOT_AIMED_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::shots::aim_shot,
+    },
+    Replacement {
+        modification: WALK_IN_VISOR,
+        address: |_| crate::camera::VISOR_TURN_READ,
+        name: "the directions the visor turns the aim sideways by",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_TURN_READ_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::visor_turn_read,
+    },
+    Replacement {
+        modification: WALK_IN_VISOR,
+        address: |_| crate::camera::VISOR_TILT_READ,
+        name: "the directions the visor turns the aim up and down by",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_TILT_READ_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::visor_tilt_read,
+    },
+    Replacement {
+        modification: WALK_IN_VISOR,
+        address: |_| crate::camera::VISOR_TARGET_KEPT,
+        name: "the directions that let go of a target",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_TARGET_KEPT_ON),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::visor_keeps_target,
+    },
+    Replacement {
+        modification: WALK_IN_VISOR,
+        address: |_| crate::camera::VISOR_STANDS,
+        name: "the push on the character in the visor",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_STANDS_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::walk_in_visor,
+    },
+    Replacement {
+        modification: VISOR_ANYWHERE,
+        address: |_| crate::camera::VISOR_ASKED,
+        name: "entering the visor",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_ASKED_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::ask_for_visor,
+    },
     Replacement {
         modification: RETURN_ACCEPTS,
         address: |_| crate::controls::MASKS_KEPT,

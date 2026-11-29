@@ -137,3 +137,32 @@ the command in `CLAUDE.md`. Method: `crates/recomp/src/analysis.rs`.
   within its radius plus 3200.
 - The far plane is 48000; a linear fog from 24000 is set by `0x4B2CF0`
   under conditions not met in the first level.
+
+## The visor, the character's states, shots (reference build; read for ADR 0021)
+
+- The character's state `0x53C828` is rebuilt every frame in his update
+  `0x436220`, a bit for each thing: 1 on the ground, 0x10 a pole, 0x20 a
+  long fall or the stun of landing, 0x40 a stomp, 0x80 firing, 0x100 the
+  visor, 0x10000 sliding ground. Bit 0x100 of his flags `0x52F340` is
+  "under water".
+- A new press of the visor's action is taken at `0x43684E`: on the ground
+  with nothing else but firing, it asks for the visor (`[0x50A13C]` = 3)
+  and clears his velocity. In the visor the update goes on (jump, gravity,
+  collision, firing, damage); only the ground movement `0x4346C0` is left
+  out, and `0x4343D0(character, numbers, go)` is called with `go` = 0.
+  That function turns the velocity into "forwards along the heading" and
+  "sideways", applies friction and, for `go` of 1 or -1, a push forwards
+  or backwards up to a top speed (0x380), and keeps the two speeds at
+  `0x52F374` and `0x52F378`.
+- In the visor's function `0x4038E0` the directions of the pad word turn
+  the aim (`0x403C70` sideways, `0x403CE6` up and down) and let go of a
+  target (`0x403D71`).
+- Firing is `0x434990`: outside the visor it passes the heading, an
+  elevation of 0 and a mark of 1 to `0x4A5D30(kind, yaw, pitch, place,
+  offset, range, mark)`, which with the mark looks for the object of the
+  list `0x52F1D0` nearest the facing and steers the shot to it if it is
+  within 0x80 of angle, or else turns the character to it. Shots hit at
+  once (a cast, not a moving thing).
+- Leaving the visor, hurt (`0x4071E0`), a scripted camera or the grapple
+  put it away. States 3 and 5 last no time. The picture's fade is
+  `0x4A1BB0(r, g, b, speed)`, stepped once a frame by `0x4A1BE0`.

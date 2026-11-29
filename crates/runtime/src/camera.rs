@@ -99,6 +99,151 @@ fn player_turn(m: &mut Machine, step: i32) -> [i32; 2] {
     turned
 }
 
+/// In the visor's function, the three places that read the directions of
+/// the character's pad word, to turn the aim by them and to let go of a
+/// target: two loads of the word's low byte with the instruction after
+/// each, and a test with the two places it goes on at.
+pub const VISOR_TURN_READ: u32 = 0x0040_3C70;
+pub const VISOR_TURN_READ_DONE: u32 = 0x0040_3C76;
+pub const VISOR_TILT_READ: u32 = 0x0040_3CE6;
+pub const VISOR_TILT_READ_DONE: u32 = 0x0040_3CEB;
+pub const VISOR_TARGET_KEPT: u32 = 0x0040_3D71;
+pub const VISOR_TARGET_KEPT_ON: u32 = 0x0040_3DB8;
+/// In the character's update, the visor's branch: the instruction that
+/// says "no push forwards or backwards" (`edi` = 0), before the call
+/// that prepares the movement; the instruction after it.
+pub const VISOR_STANDS: u32 = 0x0043_698B;
+pub const VISOR_STANDS_DONE: u32 = 0x0043_698D;
+/// The character's pad word, and its bits for the four directions.
+const PAD: u32 = 0x0052_AD88;
+const DIRECTIONS: u32 = 0xF0;
+const FORWARDS: u32 = 0x10;
+const RIGHT: u32 = 0x20;
+const BACKWARDS: u32 = 0x40;
+const LEFT: u32 = 0x80;
+/// The character's velocity in the world, along x and along z.
+const VELOCITY: [u32; 2] = [0x0052_F368, 0x0052_F370];
+/// Sines, 16 bits each, 4096 to the turn, 16384 for one.
+const SINES: u32 = 0x004F_E788;
+/// How fast the character goes while aiming, in 256ths of his speed.
+const AIMING_PACE: i32 = 128;
+/// The movement's numbers the update keeps on its stack, from `esp` at
+/// the instruction replaced: the friction sideways, the friction and the
+/// push forwards, the top speed.
+const FRICTION_SIDEWAYS: u32 = 0x1C;
+const FRICTION_FORWARDS: u32 = 0x20;
+const PUSH_FORWARDS: u32 = 0x24;
+const TOP_SPEED: u32 = 0x2C;
+
+/// The pad word's low byte without its directions: in the visor they walk
+/// the character and do not turn the aim.
+fn pad_without_directions(m: &mut Machine) -> Result<u32, Stop> {
+    Ok(m.game_half(PAD)? & 0xFF & !DIRECTIONS)
+}
+
+/// In place of the load of the pad word's low byte into `dl`, where the
+/// visor turns the aim sideways by the directions.
+pub fn visor_turn_read(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.regs[2] = m.cpu.regs[2] & !0xFF | pad_without_directions(m)?;
+    m.cpu.instructions += 1;
+    Ok(())
+}
+
+/// The same into `al`, where the visor turns the aim up and down.
+pub fn visor_tilt_read(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.regs[0] = m.cpu.regs[0] & !0xFF | pad_without_directions(m)?;
+    m.cpu.instructions += 1;
+    Ok(())
+}
+
+/// In place of the test that lets go of a target when a direction is
+/// held: walking does not let go of it.
+pub fn visor_keeps_target(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.instructions += 2;
+    Ok(())
+}
+
+/// In place of the instruction that keeps the character from being
+/// pushed while he aims: the directions walk him, at half his pace, where
+/// the view looks. Forwards and backwards are the game's own push along
+/// his heading, which in the visor is the view; sideways the same push is
+/// given across it, with the friction the game has forwards instead of
+/// the stronger one it has sideways.
+pub fn walk_in_visor(m: &mut Machine) -> Result<(), Stop> {
+    let esp = m.cpu.regs[4];
+    let pad = m.game_half(PAD)?;
+    let along = (pad & FORWARDS != 0) as i32 - (pad & BACKWARDS != 0) as i32;
+    let across = (pad & RIGHT != 0) as i32 - (pad & LEFT != 0) as i32;
+    m.cpu.regs[7] = along as u32;
+    if along != 0 || across != 0 {
+        let top = m.game_word(esp + TOP_SPEED)? as i32 * AIMING_PACE / 256;
+        m.set_game_word(esp + TOP_SPEED, top as u32)?;
+    }
+    if across != 0 {
+        let friction = m.game_word(esp + FRICTION_FORWARDS)?;
+        let push = (m.game_word(esp + PUSH_FORWARDS)? as i32 + friction as i32) * across * SIDEWAYS;
+        m.set_game_word(esp + FRICTION_SIDEWAYS, friction)?;
+        let heading = m.game_half(HEADING)? & 0xFFF;
+        let sine = |m: &mut Machine, angle: u32| -> Result<i32, Stop> {
+            Ok(m.game_half(SINES + 2 * (angle & 0xFFF))? as u16 as i16 as i32)
+        };
+        // Across the heading: a quarter turn from it.
+        let (x, z) = (sine(m, heading + 0x400)?, -sine(m, heading)?);
+        for (at, part) in VELOCITY.into_iter().zip([x, z]) {
+            let velocity = m.game_word(at)? as i32 + ((push * part) >> 14);
+            m.set_game_word(at, velocity as u32)?;
+        }
+    }
+    m.cpu.instructions += 1;
+    Ok(())
+}
+
+/// Which way across the heading the right is.
+const SIDEWAYS: i32 = 1;
+
+/// In the character's update (`0x436220`), where a new press of the
+/// visor's action is taken: the stretch that tests the character's state
+/// and enters the visor, and the instruction after it.
+pub const VISOR_ASKED: u32 = 0x0043_6872;
+pub const VISOR_ASKED_DONE: u32 = 0x0043_68AF;
+/// The character's state, a bit for each thing he is doing: 1 on the
+/// ground, 0x80 firing, 0x100 in the visor; the others (a pole, a long
+/// fall or the stun of landing, a stomp, sliding ground...) keep the
+/// visor out.
+const STATE: u32 = 0x0053_C828;
+const STATE_ALLOWS_VISOR: u32 = 0x1 | 0x80;
+const STATE_VISOR: u32 = 0x100;
+/// The character's flags: 0x100 while he is under water.
+const CHARACTER_FLAGS: u32 = 0x0052_F340;
+const UNDER_WATER: u32 = 0x100;
+/// The high byte of the last frame's pad word: the visor's action is
+/// marked there as seen.
+const PAD_BEFORE_HIGH: u32 = 0x0052_F2FF;
+/// The view: 3 asks for the visor.
+const VIEW: u32 = 0x0050_A13C;
+/// Cleared by the original on entering; what it is, is not known.
+const CLEARED_ON_ENTERING: u32 = 0x0053_C83C;
+
+/// In place of the stretch that enters the visor: it is entered on the
+/// ground or in the air, walking or standing, and the character keeps the
+/// speed he has. The original enters it only on the ground and stops him
+/// there. Under water, on a pole and in the other states that keep it out
+/// it stays out: the visor's view assumes an upright character.
+pub fn ask_for_visor(m: &mut Machine) -> Result<(), Stop> {
+    let state = m.game_word(STATE)?;
+    let under_water = m.game_half(CHARACTER_FLAGS)? & UNDER_WATER != 0;
+    if state & 0xF_FFFF & !STATE_ALLOWS_VISOR == 0 && !under_water {
+        m.set_game_word(VIEW, 3)?;
+        m.set_game_word(STATE, state | STATE_VISOR)?;
+        let seen = m.memory.read(PAD_BEFORE_HIGH, 1).unwrap_or(0);
+        let _ = m.memory.write(PAD_BEFORE_HIGH, 1, seen | 4);
+        m.set_game_word(CLEARED_ON_ENTERING, m.cpu.regs[3])?;
+        m.cpu.instructions += 6;
+    }
+    m.cpu.instructions += 4;
+    Ok(())
+}
+
 /// In the visor's function, where the visor is entered: the stretch that
 /// sets the view to where the character faces and level, and the
 /// instruction after it.
