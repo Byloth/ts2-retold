@@ -386,6 +386,12 @@ pub trait Video {
     /// Draws triangles onto a surface.
     fn draw(&mut self, draw: &Draw);
     fn present(&mut self, surface: SurfaceId);
+    /// The picture on the display now dissolves into the ones shown next:
+    /// each of the next `pictures` presented is shown with it laid over,
+    /// fainter each time. A backend that shows nothing does nothing.
+    fn dissolve(&mut self, pictures: u32) {
+        let _ = pictures;
+    }
     /// The backend as its concrete type, for code that knows which one it set up.
     fn as_any(&self) -> &dyn std::any::Any;
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;

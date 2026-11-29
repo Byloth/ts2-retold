@@ -175,6 +175,15 @@ enum RectPipeline {
     Fill(wgpu::TextureFormat),
     FillDepth,
     Copy(wgpu::TextureFormat),
+    /// A copy laid over the target, by a strength.
+    Dissolve(wgpu::TextureFormat),
+}
+
+struct Dissolving {
+    view: wgpu::TextureView,
+    size: (u32, u32),
+    left: u32,
+    of: u32,
 }
 
 /// The uniforms of a batch of triangles; `DrawUniforms` in the shader.
@@ -388,6 +397,10 @@ pub struct Gpu {
     /// The grain triangles are drawn at: texels to a pixel, each way
     /// ([`Gpu::set_render_scale`]).
     render_scale: u32,
+    /// A picture that is dissolving into the ones shown next: its texture
+    /// and size in texels, how many pictures it is still laid over, and of
+    /// how many.
+    dissolving: Option<Dissolving>,
     pub statistics: Statistics,
 }
 
@@ -538,6 +551,7 @@ impl Gpu {
             used: Used::default(),
             presented: None,
             render_scale: 1,
+            dissolving: None,
             statistics: Statistics::default(),
         }
     }
@@ -1126,11 +1140,25 @@ impl Gpu {
         let (fragment, format) = match key {
             RectPipeline::Fill(format) => ("fragment_fill", Some(format)),
             RectPipeline::Copy(format) => ("fragment_copy", Some(format)),
+            RectPipeline::Dissolve(format) => ("fragment_dissolve", Some(format)),
             RectPipeline::FillDepth => ("fragment_nothing", None),
+        };
+        // The picture laid over keeps the target's own alpha.
+        let over = wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::Zero,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
         };
         let targets = [format.map(|format| wgpu::ColorTargetState {
             format,
-            blend: None,
+            blend: matches!(key, RectPipeline::Dissolve(_)).then_some(over),
             write_mask: wgpu::ColorWrites::ALL,
         })];
         let pipeline = self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -1576,8 +1604,53 @@ impl Video for Gpu {
         self.statistics.triangles += draw.indices.len() as u64 / 3;
     }
 
+    fn dissolve(&mut self, pictures: u32) {
+        let Some(shown) = self.presented.filter(|_| pictures > 0) else { return };
+        self.flush();
+        let surface = self.surface(shown);
+        if surface.texture_format() != COLOR_FORMAT {
+            return;
+        }
+        let size = (surface.width * surface.scale, surface.height * surface.scale);
+        let extent = wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 };
+        let held = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("the picture that dissolves"),
+            size: extent,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: COLOR_FORMAT,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_texture_to_texture(surface.texture.as_image_copy(), held.as_image_copy(), extent);
+        self.finished.push(encoder.finish());
+        let view = held.create_view(&wgpu::TextureViewDescriptor::default());
+        self.dissolving = Some(Dissolving { view, size, left: pictures, of: pictures });
+    }
+
     fn present(&mut self, surface: SurfaceId) {
         self.flush();
+        // The picture that is dissolving is laid over this one, fainter
+        // each time, before it is shown.
+        if let Some(mut dissolving) = self.dissolving.take() {
+            let target = self.surface(surface);
+            if target.texture_format() == COLOR_FORMAT {
+                let area = scaled(Rect::whole(target.width, target.height), target.scale);
+                let strength = dissolving.left as f32 / (dissolving.of + 1) as f32;
+                let uniforms = RectUniforms {
+                    value: [0.0, 0.0, 0.0, strength],
+                    source: [0, 0, dissolving.size.0, dissolving.size.1],
+                    destination: [area.x, area.y, area.width, area.height],
+                    keyed: [0; 4],
+                };
+                let view = dissolving.view.clone();
+                self.draw_rect(RectPipeline::Dissolve(COLOR_FORMAT), surface, area, uniforms, Some(&view));
+            }
+            dissolving.left -= 1;
+            self.dissolving = (dissolving.left > 0).then_some(dissolving);
+        }
         self.submit();
         self.presented = Some(surface);
         self.statistics.frames_presented += 1;

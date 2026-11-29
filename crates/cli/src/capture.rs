@@ -116,6 +116,10 @@ impl Video for Capture {
         }
     }
 
+    fn dissolve(&mut self, pictures: u32) {
+        self.inner.dissolve(pictures);
+    }
+
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

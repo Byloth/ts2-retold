@@ -182,6 +182,15 @@ fn fragment_copy(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f3
     return texel;
 }
 
+// A copy laid over what the target holds, as strong as `value.w` says:
+// the picture that dissolves into the next ones.
+@fragment
+fn fragment_dissolve(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let offset = vec2<u32>(position.xy) - rect.destination.xy;
+    let pixel = rect.source.xy + offset * rect.source.zw / rect.destination.zw;
+    return vec4<f32>(textureLoad(source, pixel, 0).xyz, rect.value.w);
+}
+
 // --- Showing a surface in a window ----------------------------------------
 
 @group(0) @binding(0) var shown: texture_2d<f32>;

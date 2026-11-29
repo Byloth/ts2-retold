@@ -47,6 +47,7 @@ pub const VISOR_ANYWHERE: &str = "visor-anywhere";
 pub const WALK_IN_VISOR: &str = "walk-in-visor";
 pub const STRAIGHT_SHOTS: &str = "straight-shots";
 pub const VISOR_PASSAGE: &str = "visor-passage";
+pub const VISOR_SWAY: &str = "visor-sway";
 pub const FAR_ENEMIES: &str = "far-enemies";
 pub const NAMED_KEYS: &str = "named-keys";
 
@@ -233,12 +234,10 @@ pub static CATALOGUE: &[Modification] = &[
         class: Class::Graphics,
         affects_simulation: true,
         enabled_by_default: true,
-        summary: "Going between the third person and the visor is a short passage (ADR 0021): the \
-                  picture fades to black in about an eighth of a second, the camera closing in on the \
-                  character on the way in, the view changes in the dark, and the picture comes back. \
-                  The original cuts from one to the other. It uses the game's own fade; if the \
-                  character is hurt or falls into a state without a visor meanwhile, he does not enter \
-                  it. The way in needs visor-anywhere and orbit-camera. Decided by the owner.",
+        summary: "Going between the third person and the visor is a short dissolve (ADR 0021): the \
+                  picture of the view left is laid over the pictures of the view entered, fainter each \
+                  time, for a fifth of a second. The original cuts from one to the other. The way in \
+                  needs visor-anywhere. Decided by the owner.",
     },
     Modification {
         id: NAMED_KEYS,
@@ -259,6 +258,16 @@ pub static CATALOGUE: &[Modification] = &[
                   without one-typeface), or the action is bound to nothing, the text is the \
                   original's. English texts only so far: in another language the texts are that \
                   language's own, unchanged. Decided by the owner.",
+    },
+    Modification {
+        id: VISOR_SWAY,
+        class: Class::Graphics,
+        affects_simulation: false,
+        enabled_by_default: true,
+        summary: "The visor's view sways a little (ADR 0021): slowly up and down with the character's \
+                  breath while he stands, and with his steps, more and quicker and leaning from side to \
+                  side, while he walks. In the original the view is still. It needs orbit-camera. \
+                  Decided by the owner.",
     },
     Modification {
         id: WALKING_KEYS,

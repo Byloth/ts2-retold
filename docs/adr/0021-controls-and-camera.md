@@ -305,6 +305,28 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     interpreter, runs the recording of a hint (title, dialogue, prompt)
     to the same count of instructions as the interpreter.
 
+19. **After the owner played again (2026-11-29)**: four changes.
+    - *The turned camera was slow under the hand.* The game brings its
+      camera an eighth of the way to its place each sixtieth of a second
+      (its easing, `0x52AD98`, 16); while the player turns it, and for the
+      second and a half after, the easing is 4: half the way. Left alone
+      it is the game's again.
+    - *The active camera jumped back from a view up.* The view the player
+      set was given back to the game at once, and with it went the tilt of
+      point 12. It now goes back to the camera's rest 12 units of angle a
+      sixtieth of a second, and is the game's again once there.
+    - *`visor-sway`*: the visor's camera moves up and down with a sine of
+      the game's own table, slowly and little standing (the breath), more
+      and quicker with his speed (the steps), and leans a little from side
+      to side walking. The sines being the game's, a recording replays on
+      any computer.
+    - *The passage of point 17 through black was slow and ugly.* It is
+      withdrawn. `visor-passage` is now a dissolve: the picture of the
+      view left is kept by the video backend (`Video::dissolve`) and laid
+      over the next twelve pictures, fainter each time, a fifth of a
+      second at sixty frames. Nothing waits: the view changes at once, as
+      in the original.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

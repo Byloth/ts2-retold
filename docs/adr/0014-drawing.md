@@ -157,3 +157,13 @@ texels or more); a grain chosen by the window's size; a picture shown at
 less than half its grain would want more than one smoothed sample.
 `UNVERIFIED` on the owner's display: seen so far only as frames read back
 at 640 by 480, where edges come out averaged.
+
+## Addendum (2026-11-29): a picture that dissolves into the next ones
+
+`Video::dissolve(pictures)` asks the backend to keep the picture on the
+display now and lay it over each of the next `pictures` presented, fainter
+each time (ADR 0021, the passage between the third person and the visor).
+The backend copies the surface last presented into a texture of its own
+and, at each presentation, draws it over the surface about to be shown,
+with a strength of what is left over what there was. The runtime knows no
+more than that; a backend that shows nothing does nothing.

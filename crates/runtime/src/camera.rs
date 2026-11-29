@@ -231,17 +231,14 @@ const CLEARED_ON_ENTERING: u32 = 0x0053_C83C;
 /// it stays out: the visor's view assumes an upright character.
 pub fn ask_for_visor(m: &mut Machine) -> Result<(), Stop> {
     m.cpu.instructions += 4;
-    if m.os.controls.passage != Passage::None || !visor_allowed(m)? {
+    if !visor_allowed(m)? {
         return Ok(());
     }
-    // The press is marked as seen either way.
     let seen = m.memory.read(PAD_BEFORE_HIGH, 1).unwrap_or(0);
     let _ = m.memory.write(PAD_BEFORE_HIGH, 1, seen | 4);
+    enter_the_visor(m)?;
     if m.os.mods.is_enabled(crate::mods::VISOR_PASSAGE) {
-        m.os.controls.passage = Passage::Entering(0);
-        fade(m, 0)?;
-    } else {
-        enter_the_visor(m)?;
+        m.video.dissolve(PASSAGE_PICTURES);
     }
     m.cpu.instructions += 6;
     Ok(())
@@ -264,32 +261,9 @@ fn enter_the_visor(m: &mut Machine) -> Result<(), Stop> {
 }
 
 /// Going between the third person and the visor (`visor-passage`): the
-/// picture fades to black, the view changes in the dark, and the picture
-/// comes back. With the count of sixtieths of a second it has taken.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Passage {
-    #[default]
-    None,
-    Entering(i32),
-    Leaving(i32),
-}
-
-/// The game's fade of the picture: this sets the brightness it goes to
-/// (0x80 is the picture as it is, 0 black) and how fast; the game steps
-/// towards it once a frame. The brightness now is in `FADE_NOW`.
-const FADE: u32 = 0x004A_1BB0;
-const FADE_NOW: u32 = 0x0054_DE9C;
-/// Fast enough for black in about an eighth of a second.
-const FADE_SPEED: u32 = 0x20;
-/// If the dark has not come by then (something else has the fade), the
-/// view changes anyway.
-const PASSAGE_AT_MOST: i32 = 30;
-/// While the picture goes dark on the way into the visor the camera
-/// closes in on the character: by this much of its distance a sixtieth of
-/// a second, down to this.
-const CLOSING_IN: i32 = 96;
-const CLOSEST: i32 = 160;
-const DISTANCE: u32 = 0x26;
+/// picture of the view left dissolves into the pictures of the view
+/// entered, over this many of them (a fifth of a second at sixty).
+const PASSAGE_PICTURES: u32 = 12;
 /// The sound the original makes on leaving the visor, and the function
 /// that makes a sound at a place.
 const SOUND: u32 = 0x0049_E660;
@@ -300,68 +274,21 @@ const CHARACTER: u32 = 0x0052_F300;
 pub const VISOR_LEFT: u32 = 0x0040_4515;
 pub const VISOR_LEFT_DONE: u32 = 0x0040_4538;
 
-fn fade(m: &mut Machine, brightness: u32) -> Result<(), Stop> {
-    m.call_guest_c(FADE, &[brightness, brightness, brightness, FADE_SPEED])?;
-    Ok(())
-}
-
-/// Whether the dark has come, or has been waited for long enough.
-fn dark(m: &mut Machine, waited: i32) -> Result<bool, Stop> {
-    Ok(m.game_half(FADE_NOW)? == 0 || waited >= PASSAGE_AT_MOST)
-}
-
-/// The way into the visor, a frame of it: the camera closes in while the
-/// picture fades, and in the dark the visor is entered, if the character
-/// can still have it.
-fn pass_into_visor(m: &mut Machine, camera: u32, step: i32) -> Result<(), Stop> {
-    let Passage::Entering(waited) = m.os.controls.passage else { return Ok(()) };
-    if m.game_word(VIEW)? != 0 || !visor_allowed(m)? {
-        // Something else took the view, or he is hurt or fell: no visor.
-        m.os.controls.passage = Passage::None;
-        return fade(m, 0x80);
-    }
-    if dark(m, waited)? {
-        m.os.controls.passage = Passage::None;
-        enter_the_visor(m)?;
-        return fade(m, 0x80);
-    }
-    let distance = m.game_half(camera + DISTANCE)? as u16 as i16 as i32;
-    let nearer = (distance - CLOSING_IN * step).max(CLOSEST.min(distance));
-    m.set_game_half(camera + DISTANCE, nearer as u32 & 0xFFFF)?;
-    m.os.controls.passage = Passage::Entering(waited + step);
-    Ok(())
-}
-
 /// In place of the stretch that leaves the visor (`eax` holds the view,
-/// 4 in the visor; it is 5 after, to leave): with the passage the picture
-/// fades first, and the visor is left in the dark.
+/// 4 in the visor): what the original does, and the view left dissolves
+/// into the one that follows.
 pub fn leave_visor(m: &mut Machine) -> Result<(), Stop> {
     m.cpu.instructions += 2;
-    if m.cpu.regs[0] != 4 || m.os.controls.passage != Passage::None {
+    if m.cpu.regs[0] != 4 {
         return Ok(());
     }
-    m.os.controls.passage = Passage::Leaving(0);
-    fade(m, 0)
-}
-
-/// The way out of the visor, a frame of it.
-fn pass_out_of_visor(m: &mut Machine, step: i32) -> Result<(), Stop> {
-    let Passage::Leaving(waited) = m.os.controls.passage else { return Ok(()) };
-    if m.game_word(VIEW)? != 4 {
-        // The game put the visor away itself.
-        m.os.controls.passage = Passage::None;
-        return fade(m, 0x80);
-    }
-    if dark(m, waited)? {
-        m.os.controls.passage = Passage::None;
-        m.set_game_word(VIEW, 5)?;
-        let esp = m.cpu.regs[4];
-        m.cpu.regs[4] = esp - 0x20;
-        m.call_guest_c(SOUND, &[SOUND_OF_LEAVING, CHARACTER])?;
-        m.cpu.regs[4] = esp;
-        return fade(m, 0x80);
-    }
-    m.os.controls.passage = Passage::Leaving(waited + step);
+    m.set_game_word(VIEW, 5)?;
+    let esp = m.cpu.regs[4];
+    m.call_guest_c(SOUND, &[SOUND_OF_LEAVING, CHARACTER])?;
+    m.cpu.regs[4] = esp;
+    m.cpu.regs[0] = 5;
+    m.video.dissolve(PASSAGE_PICTURES);
+    m.cpu.instructions += 6;
     Ok(())
 }
 
@@ -399,6 +326,51 @@ pub fn enter_visor(m: &mut Machine) -> Result<(), Stop> {
     Ok(())
 }
 
+/// The visor's view sways a little (`visor-sway`): up and down slowly
+/// with the character's breath while he stands, and with his steps, more
+/// and quicker, while he walks. How far, in the units of place (32 to a
+/// unit of distance), and how many units of angle (4096 a turn) the sway
+/// goes round in a sixtieth of a second.
+const BREATH: (i32, i32) = (40, 18);
+const STEPS: (i32, i32) = (150, 110);
+/// The view leans sideways with the steps, by this many units of angle.
+const LEAN: i32 = 10;
+/// His speed forwards and sideways; 960 running.
+const SPEEDS: [u32; 2] = [0x0052_F374, 0x0052_F378];
+const RUNNING: i32 = 960;
+/// The camera's height (y, downwards) and its rotation about the view.
+const HEIGHT: u32 = 0x04;
+const ROTATION_ABOUT_VIEW: u32 = 0x24;
+
+/// Moves the visor's camera by the sway of this frame. The sines are the
+/// game's own table, so that a recording replays on any computer.
+fn sway_view(m: &mut Machine, camera: u32, step: i32) -> Result<(), Stop> {
+    if !m.os.mods.is_enabled(crate::mods::VISOR_SWAY) {
+        return Ok(());
+    }
+    let mut speed = 0;
+    for at in SPEEDS {
+        speed = speed.max((m.game_word(at)? as i32).abs());
+    }
+    let walking = speed.min(RUNNING);
+    // From the breath's measure to the steps', by how fast he goes.
+    let between = |still: i32, stepping: i32| still + (stepping - still) * walking / RUNNING;
+    let controls = &mut m.os.controls;
+    controls.sway = (controls.sway + between(BREATH.1, STEPS.1) * step) & 0xFFF;
+    let phase = controls.sway as u32;
+    let sine = |m: &mut Machine, angle: u32| -> Result<i32, Stop> {
+        Ok(m.game_half(SINES + 2 * (angle & 0xFFF))? as u16 as i16 as i32)
+    };
+    let up_and_down = (sine(m, phase)? * between(BREATH.0, STEPS.0)) >> 14;
+    let height = m.game_word(camera + HEIGHT)? as i32 + up_and_down;
+    m.set_game_word(camera + HEIGHT, height as u32)?;
+    // A step is half a sway: the lean goes one way and back in two.
+    let lean = (sine(m, phase / 2)? * LEAN * walking / RUNNING) >> 14;
+    m.set_game_half(camera + ROTATION_ABOUT_VIEW, lean as u32 & 0xFFF)?;
+    m.os.controls.leaned = true;
+    Ok(())
+}
+
 /// In place of two instructions of the visor, where it is about to turn
 /// the aim by its two rates: the mouse's movement turns it first, straight
 /// and not through the rates. `ebp` holds the camera, `ebx` the time step,
@@ -409,7 +381,7 @@ pub fn aim_visor(m: &mut Machine) -> Result<(), Stop> {
     // The visor turns the camera itself: no tilt of the follower's is in it.
     m.os.controls.tilt_applied = 0;
     let step = m.cpu.regs[3] as i32;
-    pass_out_of_visor(m, step)?;
+    sway_view(m, camera, step)?;
     let [sideways, down] = player_turn(m, step);
     if sideways != 0 {
         let heading = m.game_half(HEADING)? as i32;
@@ -432,6 +404,16 @@ const VISOR_DOWN: i32 = 1;
 /// leaves it where he put it, in sixtieths of a second, before it goes
 /// back behind the character as it does by itself.
 const LEFT_ALONE: i32 = 90;
+/// The elevation the game's camera rests at, and how fast a view the
+/// player set goes back to it, in units of angle a sixtieth of a second.
+const REST: i32 = 0x40;
+const GOING_BACK: i32 = 12;
+/// How quickly the camera comes to where it is wanted while the player
+/// turns it: the game moves it a part of the way each sixtieth of a
+/// second, one in half this number (16 by itself, an eighth of the way).
+const EASING: u32 = 0x0052_AD98;
+const EASING_OF_THE_GAME: u32 = 0x10;
+const EASING_WHILE_TURNED: u32 = 4;
 /// The game's options: this bit is the "active" camera, which turns
 /// behind the character by itself.
 const OPTIONS: u32 = 0x0052_F0CC;
@@ -455,7 +437,11 @@ pub fn turn_camera(m: &mut Machine) -> Result<(), Stop> {
         let rotation = m.game_half(camera + ROTATION_UP_AND_DOWN)? as i32;
         m.set_game_half(camera + ROTATION_UP_AND_DOWN, (rotation - applied) as u32 & 0xFFF)?;
     }
-    pass_into_visor(m, camera, step)?;
+    // A lean the visor's sway left in the camera is taken out: the camera
+    // that follows does not lean, and does not set this itself.
+    if std::mem::take(&mut m.os.controls.leaned) {
+        m.set_game_half(camera + ROTATION_ABOUT_VIEW, 0)?;
+    }
     let turned = player_turn(m, step);
     let found = m.game_half(camera + ELEVATION)? as u16 as i16 as i32;
     let active = m.memory.read(OPTIONS, 1).unwrap_or(0) & CAMERA_TURNS_BY_ITSELF != 0;
@@ -471,8 +457,15 @@ pub fn turn_camera(m: &mut Machine) -> Result<(), Stop> {
     if turned[1] != 0 {
         let from = controls.view.unwrap_or(found);
         controls.view = Some((from + turned[1]).clamp(VIEW_LOWEST, HIGHEST));
-    } else if active && controls.left_alone == 0 {
-        controls.view = None;
+    } else if let (true, 0, Some(view)) = (active, controls.left_alone, controls.view) {
+        // Left alone, the camera that turns by itself goes back to its own
+        // height: the view kept is brought there little by little, and
+        // given back to the game once it is there.
+        let back = (view + GOING_BACK * step).min(REST);
+        controls.view = (back < REST).then_some(back);
+        if view > REST {
+            controls.view = None;
+        }
     }
     controls.tilt = 0;
     let turning = controls.left_alone > 0;
@@ -515,6 +508,16 @@ pub fn keep_camera(m: &mut Machine) -> Result<(), Stop> {
     }
     if active && turning {
         m.set_game_half(camera + YAW, yaw)?;
+    }
+    // While the player turns the camera it comes to its place quickly:
+    // half of the way each sixtieth of a second, where the game's own
+    // easing, an eighth, feels slow under the hand. Left alone it eases
+    // as the game has it.
+    let easing = m.game_word(EASING)?;
+    if turning && easing <= EASING_OF_THE_GAME {
+        m.set_game_word(EASING, EASING_WHILE_TURNED)?;
+    } else if !turning && easing < EASING_OF_THE_GAME {
+        m.set_game_word(EASING, EASING_OF_THE_GAME)?;
     }
     m.cpu.regs[2] = m.game_half(camera + ELEVATION)? as u16 as i16 as i32 as u32;
     m.cpu.instructions += 1;
