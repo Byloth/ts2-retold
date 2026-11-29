@@ -211,6 +211,55 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     `UNVERIFIED`: the dialogue box and the token's prompt, which no
     recording reaches.
 
+16. **The key is named** (`named-keys`, the owner's note 1). The texts
+    name actions ("press jump to continue", "if you press the fire
+    button"); the key an action is bound to is in the game's table of
+    bindings (`0x529B10`, entries of a code and a mask) and its name in
+    the table the controls screen draws from (`0x4ED398`). Both are read
+    when a text is taken to be drawn, never written into the image, so
+    the text follows the controls screen. Which is named: the first key
+    the table binds to exactly that action, else the first joystick
+    button it binds, else the first button of the mouse bound to it
+    (`mouse-controls`; these are named by the project, "the left mouse
+    button").
+    Which words of a text are the action's name is data: a list of
+    wordings, each the words with what stands before and after them
+    ("press" before "jump"; "the fire button" after "press"), tried
+    against every text that passes one of the places below. A text in
+    which none is found is drawn as it is, and that is every text of a
+    language no wordings were written for: only the reference's
+    (English) have been. The reference's list finds its 24 texts that
+    name an action and no other string of the executable, and nothing in
+    the Italian, French and Spanish executables.
+    The places: ten `push` instructions of a text's address (the title,
+    the options' two hints and the graphics page's, three screens of the
+    large typeface in quads, loading and saving); the first instruction
+    of `0x401A00`, which every dialogue's text passes and which then
+    breaks the lines of the text it was given; and three stretches that
+    draw a line character by character, drawn here instead: the dialogue
+    box's prompt, the pause menu's hint and the token prompt's. The last
+    two stand in boxes of 15 and 27 characters, and are set closer when
+    the name makes them longer; a text handed to one of the game's
+    functions keeps its own words if it would outgrow its place, and a
+    dialogue's if what `0x401A00` writes would outgrow its buffer of
+    0x21C bytes (the function does not ask; its layout is modelled to
+    know, and the model was compared with the buffer for two texts).
+    A name is only put where the typeface can draw it: small letters
+    everywhere, the arrows (the capitals A to D of the arrow keys' names)
+    in the small typeface alone, digits and signs where `one-typeface`
+    has them. A replaced instruction is counted as the instruction it is;
+    the stretches are not counted, as those of the menus' arrows are not.
+    Left out: the level select's two hints, which the original draws left
+    of the screen (`0x4397F6`: 13 times the text's length less 475), and
+    the loading screens' "PRESS JUMP", which is a picture (backlog).
+    `UNVERIFIED`: the token prompt, the two screens of `0x439FEB` and
+    `0x43AAA4`, `0x43A249`, and the screens for loading and saving, which
+    no recording here reaches (their rooms are read from the code); a
+    joystick's button or the mouse's named on the screen (unit tests
+    only). The compiled game, every block checked against the
+    interpreter, runs the recording of a hint (title, dialogue, prompt)
+    to the same count of instructions as the interpreter.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

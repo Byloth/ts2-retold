@@ -391,6 +391,50 @@ only how it is steered.
    character, slowly, instead of fighting the mouse for the aim. Jumping
    there exists already.
 
+Of 1, the key is named in the English texts (`named-keys`, ADR 0021
+point 16), and Return accepts (`return-accepts`). Still open of 1:
+
+- **The other languages.** `named-keys` knows the wordings of the
+  reference's texts alone (`TONGUES` in `crates/runtime/src/names.rs`);
+  with another language its texts are drawn unchanged. What a language
+  needs is data only, one more entry of that list: for each way its texts
+  name an action, the words and what stands around them, and what it
+  calls the mouse's buttons. It cannot be derived from the game's own
+  tables: the texts do not use the names of the controls screen (Italian
+  has "salto" there and writes "premi il tasto per saltare", "il tasto di
+  fuoco", "il tasto di ^rotazione^"), and some name the default key
+  already (the Italian title has "premi barra spaziatrice", which no
+  binding changes). So the wordings have to be written by someone who
+  reads each language, text by text (the Italian ones are listed by
+  `andy pair ... --json`), deciding with each what reads well with a key's
+  name in it ("premi il tasto per saltare" wants "premi barra
+  spaziatrice", not "premi il tasto per barra spaziatrice"). Two things
+  besides: the Italian pause menu's "tasto salto per selezionare" is 27
+  characters in a box of 15 and runs over it today, named or not, and a
+  name will not make it shorter; and the Italian table of hints is not
+  the reference's entry for entry (the place of the visor's hint,
+  `0x4F0F60`, is paired with the text about pushing), which is the
+  language's matter and not this one's.
+- **The loading screens' "PRESS JUMP"** is a picture of sheet 0x80
+  (calls at `0x4144B6` and `0x453EB2`). Drawing it as text wants the
+  large typeface at that place, and two things are not known: whether
+  the typeface's page (texture 0x1F) is loaded while a level loads, and
+  the scale those screens draw at (the picture is placed in other units
+  than the menus' texts; `UNVERIFIED`). Left as the picture.
+- **Places not seen run**: the token prompt, the screens that draw
+  "press jump to exit", "press jump to select" and "jump to select" in
+  quads, loading and saving. Their rooms are read from the code.
+- **The level select's two hints** are drawn left of the screen by the
+  original (`docs/CODE-DISCOVERY.md`); whether they were meant to be seen
+  on the PC, and where, is for the owner to say.
+- **The recordings' outcomes**: with `named-keys` on, a run that shows
+  the pause menu, a dialogue or a named hint draws other letters and
+  runs other instructions; the outcomes of `tools/check.sh` are to be
+  recorded again (with it off, `aim` gives the instructions and the
+  frames of the tool before it).
+- 1.1, the joypad's own signs, is untouched: a joystick's button is
+  named as the game names it ("joy 1"), where the typeface has digits.
+
 Added by the owner the same day:
 
 - On 6: "straight ahead" is where the character faces, and entering the
