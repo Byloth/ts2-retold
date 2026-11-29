@@ -221,3 +221,32 @@ the command in `CLAUDE.md`. Method: `crates/recomp/src/analysis.rs`.
   to another key in the controls screen, the pause menu with a short and
   a long name, the dialogue box's prompt, and the hint of the poles
   (`0x4F07FC`), reached in the first level's corridor.
+
+## The slime boss of level 6 (reference build; read to check its pace)
+
+Found from the owner's saved game with `boot --watch` (the memory at every
+frame where it changes); the numbers below were both read in the code and
+seen in a run.
+
+- The boss is the object of slot 0 (`0x52C840`, type `0x10`); its function
+  is `0x41AA10`, its values are set up by `0x41A8A0`.
+- Its size is `[0x52F75C]`, shown eased in `[0x52F704]`; the ceiling of the
+  stage is `[0x52F6F0]`: `0x1000` at first, `0x800` more after each stage,
+  beaten at `0x3800` (five stages).
+- A hit is seen as the energy (`+0x7E`) not being `[0x52F730]` (99) any
+  more (`0x41AC6E`): the energy is put back and the size loses `0x300`,
+  whatever hit it. Under `0x200` the stage is won.
+- The size grows back by `32 * [0x52F2D4]` a frame (`0x41AF11`), that is 32
+  for every sixtieth of a second whatever the frame rate: the `0x300` of a
+  hit are back in 0.4 seconds. (While the spawn record's flags `+0x1A` are
+  4 it grows back by a thirty-second of what is missing instead,
+  `0x41AEEE`.)
+- A hit (`0x408A60`) leaves the object untouchable for the ticks its
+  weapon says (table `0x4E066C`, six bytes a weapon: kind, ticks, damage):
+  4 for the laser, 30 for kinds 1 and 5. The count goes down with the time
+  step (`0x407790`).
+- So a stage is won only by hits in a row faster than the size grows
+  back: at six shots a second each hit is worth `0x300 - 0x140`, and the
+  first stage takes eight in a row. Seen: with the game's own aim the
+  same recorded shots hit 19 times in 61 and won the first stage; with
+  `straight-shots` (no aim of the game's, and scatter) none of them hit.

@@ -457,3 +457,12 @@ Added by the owner the same day:
   the same number of frames and three instructions more: the claim that
   such recordings do not follow the cost of a frame held here. The older
   ones are replayed without `named-keys`.
+
+## The slime boss and shots that go straight
+
+- The boss of level 6 grows back as fast as the original's does (see
+  `docs/CODE-DISCOVERY.md`): the game balances that with shots that find
+  their target by themselves. With `straight-shots` they do not, and the
+  boss is far harder than it was made to be. To be decided by the owner:
+  what `straight-shots` does against a target that has to be hit many
+  times in a row.

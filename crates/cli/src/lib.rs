@@ -28,7 +28,8 @@ USAGE:
     andy info    [EXE]              Print the layout of the executable
     andy analyze [EXE] [--json OUT] Discover code and functions
     andy boot    [EXE] [--trace] [--limit N] [--seconds N] [--args TEXT]
-                 [--stop-at ADDR] [--dump ADDR:LEN]... [--surfaces DIR]
+                 [--stop-at ADDR] [--dump ADDR:LEN]... [--watch ADDR:LEN]...
+                 [--surfaces DIR]
                  [--gpu] [--frames DIR [--frame-step N]] [--input FILE]
                  [--sound FILE] [--draws FILE]
                                     Run the game in the interpreter until it
@@ -37,6 +38,8 @@ USAGE:
                                     makes it write its log, shown at the end.
                                     --stop-at halts before an instruction;
                                     --dump prints guest memory at the end;
+                                    --watch prints it at every frame where
+                                    it is not what it was the frame before;
                                     --surfaces writes every DirectDraw
                                     surface as a PNG file into DIR; --gpu
                                     draws on the graphics adapter (without
@@ -130,6 +133,7 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
     let mut mods = Modifications::default();
     let mut stop_at = None;
     let mut dumps = Vec::new();
+    let mut watches = Vec::new();
     let mut surfaces = None;
     let mut draws = None;
     let mut sound = None;
@@ -167,6 +171,11 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
             "--stop-at" => {
                 let text = args.next().ok_or("--stop-at needs an address")?;
                 stop_at = Some(parse_hex(&text).ok_or("--stop-at needs a hexadecimal address")?);
+            }
+            "--watch" => {
+                let text = args.next().ok_or("--watch needs ADDR:LEN")?;
+                let range = text.split_once(':').and_then(|(a, l)| Some((parse_hex(a)?, parse_hex(l)?)));
+                watches.push(range.ok_or("--watch needs ADDR:LEN in hexadecimal")?);
             }
             "--dump" => {
                 let text = args.next().ok_or("--dump needs ADDR:LEN")?;
@@ -418,6 +427,7 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
                 game_args,
                 stop_at,
                 dumps,
+                watches,
                 surfaces,
                 draws,
                 sound,
@@ -495,6 +505,47 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
         other => return Err(format!("unknown command {other}\n\n{USAGE}")),
     }
     Ok(())
+}
+
+/// How many instructions the machine runs between two looks at the watched
+/// memory: a small part of a frame.
+const WATCH_SLICE: u64 = 100_000;
+
+/// Runs the machine and writes a line whenever, at a new frame, the
+/// watched memory is not what it was at the frame before: the frame, the
+/// keyboard reads so far, the clock in milliseconds, and the bytes.
+fn watch(machine: &mut Machine, budget: u64, watches: &[(u32, u32)]) -> Stop {
+    let end = machine.cpu.instructions.saturating_add(budget);
+    let read = |machine: &mut Machine| -> Vec<Option<Vec<u8>>> {
+        watches.iter().map(|&(address, len)| machine.memory.dump(address, len).map(|bytes| bytes.to_vec())).collect()
+    };
+    let mut frame = machine.os.ddraw.frames;
+    let mut seen = read(machine);
+    loop {
+        let left = end.saturating_sub(machine.cpu.instructions);
+        if left == 0 {
+            return Stop::Budget;
+        }
+        match machine.run(left.min(WATCH_SLICE)) {
+            Stop::Budget => {}
+            stop => return stop,
+        }
+        if machine.os.ddraw.frames == frame {
+            continue;
+        }
+        frame = machine.os.ddraw.frames;
+        let now = read(machine);
+        for ((&(address, _), now), before) in watches.iter().zip(&now).zip(&seen) {
+            if now != before {
+                let hex = match now {
+                    Some(bytes) => bytes.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" "),
+                    None => "not mapped".to_string(),
+                };
+                println!("watch {frame} {} {} {address:#010x}  {hex}", machine.os.keyboard_reads, machine.clock());
+            }
+        }
+        seen = now;
+    }
 }
 
 /// How many instructions the machine runs between two looks at the clock
@@ -631,6 +682,7 @@ struct BootOptions {
     game_args: String,
     stop_at: Option<u32>,
     dumps: Vec<(u32, u32)>,
+    watches: Vec<(u32, u32)>,
     surfaces: Option<PathBuf>,
     /// The file the batches of the last frame are written to.
     draws: Option<PathBuf>,
@@ -685,6 +737,7 @@ fn boot(image: &Image, options: BootOptions) {
         game_args,
         stop_at,
         dumps,
+        watches,
         surfaces,
         draws: draws_file,
         sound,
@@ -794,7 +847,13 @@ fn boot(image: &Image, options: BootOptions) {
     let budget = clock_limit.map_or(limit, |clock| {
         limit.min(clock.saturating_sub(machine.clock()) * machine.instructions_per_ms)
     });
-    let stop = if bench { measure(&mut machine, budget) } else { machine.run(budget) };
+    let stop = if bench {
+        measure(&mut machine, budget)
+    } else if !watches.is_empty() {
+        watch(&mut machine, budget, &watches)
+    } else {
+        machine.run(budget)
+    };
     let stop = match stop {
         Stop::Budget if budget < limit => Stop::Idle,
         stop => stop,
