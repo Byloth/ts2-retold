@@ -350,3 +350,42 @@ out of here into the roadmap or an ADR when work on them starts.
   as steady as the pace it was made at: at the pace of ADR 0023 the step
   is one sixtieth whatever a frame costs, as long as it fits. To be played
   again, and the claim checked on them.
+
+## Controls and camera: the owner's notes after playing (2026-11-29)
+
+Written down as given, to be taken up one at a time; each is a
+modification of its own (ADR 0004), and 4 to 7 change the game and not
+only how it is steered.
+
+1. **Say which key.** "Press the jump key" tells a new player nothing.
+   Where the game names an action, show the key (or button) that action is
+   bound to now, following the bindings. And in menus Return should
+   accept, beside or instead of the space bar. (Some of these words are
+   pictures, like the loading screens': those want drawing as text.)
+   1.1. With a joypad, show the button's own sign: the one an Xbox-like
+   pad has or the one a PlayStation-like pad has, by which is plugged in.
+   The signs are to be drawn by the project, not taken from anyone.
+2. **The mouse's camera is abrupt.** It should move with the same easing
+   as the rest of the game's camera, for the mouse and later the pad.
+   (The owner also saw that while the game's camera eases after the moving
+   character it goes through steps and walls: easing must not mean
+   leaving collision out.)
+3. **No third camera.** Back to "active" and "passive" in the pause menu,
+   with the mouse part of both: passive stays where the player puts it (as
+   the orbit camera does now); active can be turned by the player and,
+   left alone for a while, goes back behind the character as the game's
+   own does. This is also the way the other recompilation of this game
+   goes (the game's own decisions stay in charge, the player's angles are
+   added), and it brings the game's swinging away from walls back.
+4. **Aiming looks where the camera looked.** Entering the visor now turns
+   the view to where the character faces; it should keep the direction
+   the camera had, turning the character to it.
+5. **The visor at any moment**: while walking, jumping, falling, as
+   aiming is in a first-person game; quick to enter and leave. (With a
+   view to games of several players in the levels, emptied of their own
+   creatures.)
+6. **No aim assist outside the visor**: a shot goes straight ahead with a
+   little scatter, more while running.
+7. **Walking while aiming**: in the visor W, A, S and D should move the
+   character, slowly, instead of fighting the mouse for the aim. Jumping
+   there exists already.
