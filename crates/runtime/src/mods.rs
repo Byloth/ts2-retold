@@ -41,6 +41,7 @@ pub const RENDER_SCALE: &str = "render-scale";
 pub const DRAW_DISTANCE: &str = "draw-distance";
 pub const THIRTY_FRAMES: &str = "thirty-frames";
 pub const STEADY_PACE: &str = "steady-pace";
+pub const VISOR_KEEPS_VIEW: &str = "visor-keeps-view";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
 pub static CATALOGUE: &[Modification] = &[
@@ -165,6 +166,17 @@ pub static CATALOGUE: &[Modification] = &[
                   fits in a sixtieth and thirty, twenty or fifteen when it does not, changing from one \
                   to another as the work does, and what moves does not move quite the same at each. \
                   With it off, on a fast machine, the game shows sixty.",
+    },
+    Modification {
+        id: VISOR_KEEPS_VIEW,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "Entering the visor (first person) keeps the view the camera had (ADR 0021): the \
+                  character is turned to where the camera looked, and the aim starts at the camera's \
+                  tilt. The original turns the view to where the character faces, and level, so that \
+                  with the camera turned away from him the view swings round on aiming. Decided by the \
+                  owner.",
     },
     Modification {
         id: WALKING_KEYS,

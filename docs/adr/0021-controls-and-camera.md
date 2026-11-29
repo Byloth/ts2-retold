@@ -187,6 +187,16 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     The pause menu has its two cameras again, the settings file no longer
     names a camera, and the modification is still `orbit-camera`.
 
+14. **Entering the visor keeps the camera's view** (`visor-keeps-view`,
+    the owner's note 4). Where the visor's function sets its view on
+    entering (`0x403934` to `0x403945`), the original turns it to where
+    the character faces, and level; now the character is turned to the
+    camera's angle sideways (the camera stands behind that angle and
+    looks along it) and the aim starts at the camera's own tilt, within
+    the visor's limits. Seen in a recording against the original: with
+    the camera turned a quarter away from the character, the view on
+    aiming stays where it was, where the original's swings back.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

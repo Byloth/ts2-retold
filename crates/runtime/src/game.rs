@@ -10,7 +10,7 @@ use andy_cpu::interp::Fault;
 
 use crate::mods::{
     DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, ONE_TYPEFACE, ORBIT_CAMERA,
-    SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, WALKING_KEYS,
+    SKIP_MODE_SELECT, STEADY_PACE, THIRTY_FRAMES, VISOR_KEEPS_VIEW, WALKING_KEYS,
 };
 use crate::{Machine, Stop};
 
@@ -54,6 +54,16 @@ pub fn replacement_points() -> Vec<u32> {
 }
 
 pub static REPLACEMENTS: &[Replacement] = &[
+    Replacement {
+        modification: VISOR_KEEPS_VIEW,
+        address: |_| crate::camera::VISOR_ENTERED,
+        name: "the view on entering the visor",
+        callee_pops: 0,
+        resume: Some(crate::camera::VISOR_VIEW_SET),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::camera::enter_visor,
+    },
     Replacement {
         modification: STEADY_PACE,
         address: |_| crate::pace::STEP_WORKED_OUT,

@@ -99,6 +99,40 @@ fn player_turn(m: &mut Machine, step: i32) -> [i32; 2] {
     turned
 }
 
+/// In the visor's function, where the visor is entered: the stretch that
+/// sets the view to where the character faces and level, and the
+/// instruction after it.
+pub const VISOR_ENTERED: u32 = 0x0040_3934;
+pub const VISOR_VIEW_SET: u32 = 0x0040_3945;
+/// The heading the character is turning to.
+const HEADING_WANTED: u32 = 0x0052_F348;
+/// The camera's rotation about the upright axis.
+const ROTATION_SIDEWAYS: u32 = 0x22;
+
+/// In place of the stretch that sets the visor's view on entering it
+/// (`esi` holds the camera, `edi` is 0): the view stays the one the camera
+/// had. The original turns the view to where the character faces and
+/// level; here the character is turned to where the camera looked, and
+/// the aim starts at the camera's own tilt, within the visor's limits.
+pub fn enter_visor(m: &mut Machine) -> Result<(), Stop> {
+    let camera = m.cpu.regs[6];
+    // The camera stands behind its angle sideways and looks along it.
+    let yaw = m.game_half(camera + YAW)? & 0xFFF;
+    let tilt = m.game_half(camera + ROTATION_UP_AND_DOWN)? as i32 & 0xFFF;
+    let tilt = if tilt >= 0x800 { tilt - 0x1000 } else { tilt };
+    let aim = (tilt + 0x400).clamp(AIM_LIMITS.0, AIM_LIMITS.1) - 0x400;
+    m.set_game_half(HEADING, yaw)?;
+    m.set_game_half(HEADING_WANTED, yaw)?;
+    m.set_game_half(camera + ROTATION_SIDEWAYS, yaw)?;
+    m.set_game_word(camera + AIM_ELEVATION, aim as u32 & 0xFFF)?;
+    // The view was the follower's, with any tilt of the player's in it:
+    // it is the visor's from here.
+    m.os.controls.tilt_applied = 0;
+    m.cpu.regs[0] = m.cpu.regs[0] & !0xFFFF | yaw;
+    m.cpu.instructions += 4;
+    Ok(())
+}
+
 /// In place of two instructions of the visor, where it is about to turn
 /// the aim by its two rates: the mouse's movement turns it first, straight
 /// and not through the rates. `ebp` holds the camera, `ebx` the time step,
