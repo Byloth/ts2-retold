@@ -23,6 +23,7 @@ list. With every entry off the port behaves like the original.
 | `walk-in-visor` | gameplay | yes | yes | In the visor (first person) the directions walk the character, forwards, backwards and sideways across the view, at half his pace, and the mouse alone aims (ADR 0021). In the original the directions turn the aim there and the character stands, and holding one lets go of a target. Decided by the owner. |
 | `straight-shots` | gameplay | yes | yes | A shot fired outside the visor goes straight where the character faces, a little off: up to two thirds of a degree standing and about four degrees running (ADR 0021). In the original the game helps: it steers the shot to the object nearest his facing, or turns him towards it. In the visor a shot goes where it is aimed, as before. Decided by the owner. |
 | `visor-passage` | graphics | yes | yes | Going between the third person and the visor is a short passage (ADR 0021): the picture fades to black in about an eighth of a second, the camera closing in on the character on the way in, the view changes in the dark, and the picture comes back. The original cuts from one to the other. It uses the game's own fade; if the character is hurt or falls into a state without a visor meanwhile, he does not enter it. The way in needs `visor-anywhere` and `orbit-camera`. Decided by the owner. |
+| `named-keys` | feature | no | yes | Where a text names an action, it names the key the action is bound to now (ADR 0021): "press space to continue" for the original's "press jump to continue", "if you press lcontrol you can attack with your laser" for "if you press the fire button". The name is the one the game's controls screen shows, read from the game's table of bindings when the text is drawn, so it follows a rebinding: the first key bound to the action, else the first joystick button, else the mouse's button (`mouse-controls`). In the title's and the dialogue box's prompts, the hints under the options, the screens for loading and saving, the pause menu and the token prompt (set closer there if the line outgrows the box), and the hints and characters' words of the levels, which the game's own function then lays out. Where a name would not fit, cannot be drawn by the typeface (the arrows outside the small one; digits and signs without `one-typeface`), or the action is bound to nothing, the text is the original's. English texts only so far: in another language the texts are that language's own, unchanged. Decided by the owner. |
 | `walking-keys` | feature | no | yes | W, A, S and D walk, beside the arrows (ADR 0021): where the game has read its devices, the directions of those keys held are added to its mask of actions, as its own keys' are. The arrows and every binding of the game's own stay as they are; the original has nothing on those four keys. Decided by the owner. |
 | `orbit-camera` | gameplay | yes | yes | The player turns the game's camera, with the mouse or a joypad's second stick (ADR 0021): his turn is added to the camera's two angles before the game decides them, and what he set is kept where the game would undo it. The camera that does not turn by itself ("passive") stays where he puts it; the one that does ("active"), left alone for a second and a half, goes back behind the character as it does in the original. Everything else is the game's: the easing, the swinging away from walls, the scripted cameras. Looking up beyond the camera's lowest place tilts the view past the character. In the visor (first person) the mouse aims. |
 | `skip-mode-select` | feature | no | yes | The start-up "Screen Mode Select" window does not exist: the game's routine for it is replaced by one that makes the choice the original proposes when nothing was saved (the first hardware 3D device and the first mode at least 480 lines high: 640×480 at 16 bits, full screen). Choices saved in `toy2.cfg` are ignored, since they index lists that differ from one machine to another. |
@@ -57,6 +58,22 @@ the original's own default path; a unit test checks the selection rule.
 With the modification off the original routine runs and its window would
 have to be shown, which needs GDI text (`docs/BACKLOG.md`); until then the
 machine stops at the first text output.
+
+`named-keys` replaces no text and no text function: it stands where a
+text that names an action is taken to be drawn (`crates/runtime/src/names.rs`).
+Ten `push` instructions that hand such a text to a text function push
+the text with the keys named instead (kept in the game's memory); the
+first instruction of the function that lays a dialogue's text out
+(`0x401A00`) gives it the text with the keys named, and the function then
+breaks the lines as it always does; and three stretches draw their line
+themselves, with the game's function for a character: the dialogue box's
+"press jump to continue" (`0x401E20` to `0x401E72`) and the hints of the
+pause menu and the token prompt (`0x4A027D` to `0x4A028C`, `0x49FF16` to
+`0x49FF22`), which are set closer when the name makes them longer than
+their box. Which words name an action is a list of wordings, tried
+against the text; what the action is bound to is read from the game's
+table (`0x529B10`) and named by the game's own table of names
+(`0x4ED398`) each time.
 
 `language` does not replace functions: it changes the image before it is
 loaded (`crates/recomp/src/language.rs`) and says which files are read

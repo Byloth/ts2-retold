@@ -48,6 +48,7 @@ pub const WALK_IN_VISOR: &str = "walk-in-visor";
 pub const STRAIGHT_SHOTS: &str = "straight-shots";
 pub const VISOR_PASSAGE: &str = "visor-passage";
 pub const FAR_ENEMIES: &str = "far-enemies";
+pub const NAMED_KEYS: &str = "named-keys";
 
 pub static CATALOGUE: &[Modification] = &[
     Modification {
@@ -238,6 +239,26 @@ pub static CATALOGUE: &[Modification] = &[
                   The original cuts from one to the other. It uses the game's own fade; if the \
                   character is hurt or falls into a state without a visor meanwhile, he does not enter \
                   it. The way in needs visor-anywhere and orbit-camera. Decided by the owner.",
+    },
+    Modification {
+        id: NAMED_KEYS,
+        class: Class::Feature,
+        affects_simulation: false,
+        enabled_by_default: true,
+        summary: "Where a text names an action, it names the key the action is bound to now (ADR 0021): \
+                  \"press space to continue\" for the original's \"press jump to continue\", \"if you \
+                  press lcontrol you can attack with your laser\" for \"if you press the fire button\". \
+                  The name is the one the game's controls screen shows, read from the game's table of \
+                  bindings when the text is drawn, so it follows a rebinding: the first key bound to \
+                  the action, else the first joystick button, else the mouse's button (mouse-controls). \
+                  In the title's and the dialogue box's prompts, the hints under the options, the \
+                  screens for loading and saving, the pause menu and the token prompt (set closer \
+                  there if the line outgrows the box), and the hints and characters' words of the \
+                  levels, which the game's own function then lays out. Where a name would not fit, \
+                  cannot be drawn by the typeface (the arrows outside the small one; digits and signs \
+                  without one-typeface), or the action is bound to nothing, the text is the \
+                  original's. English texts only so far: in another language the texts are that \
+                  language's own, unchanged. Decided by the owner.",
     },
     Modification {
         id: WALKING_KEYS,

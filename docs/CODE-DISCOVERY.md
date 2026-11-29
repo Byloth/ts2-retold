@@ -166,3 +166,58 @@ the command in `CLAUDE.md`. Method: `crates/recomp/src/analysis.rs`.
 - Leaving the visor, hurt (`0x4071E0`), a scripted camera or the grapple
   put it away. States 3 and 5 last no time. The picture's fade is
   `0x4A1BB0(r, g, b, speed)`, stepped once a frame by `0x4A1BE0`.
+## Texts that name an action (reference build; read for `named-keys`)
+
+- From a binding to its name: the table of bindings `0x529B10` to
+  `0x529C40` (38 entries of a code and a mask; an unused entry has code
+  0xFFFFFFFF and no mask), searched by `0x415240` (first entry with exactly
+  that mask); the names at `0x4ED398`, entries of a text and a code ended
+  by an entry with no text (153 in the reference), searched by `0x4152A0`.
+  The controls screen draws the one through the other. The names are
+  small letters; the arrow keys are the capitals A, B, C, D (up, down,
+  left, right), which the small typeface draws as arrows. In another
+  language's build the table's texts are that language's, and the pairing
+  carries them as it does every text.
+- The texts, by where they are taken (all `push` of the address unless
+  said): `0x4380AD` "press jump" (title, `0x49B580`); `0x437695`
+  "jump:select  cancel:go back" and `0x43775F`, `0x49CBBA` "jump:accept
+  cancel:go back" (options, `0x49B3B0` at size 0x600, centred on 0xA0);
+  `0x439FEB` "press jump to exit", `0x43AAA4` "press jump to select",
+  `0x43A249` "jump to select" (`0x49D750`, the large typeface in quads,
+  13 apart around 0xA0, 0xA0 and 0x100 of 512); `0x49BEF9`, `0x49C1A7`
+  "jump:select  cancel:menu" and `0x49C198` "jump:save  cancel:continue"
+  (loading and saving, `0x49B990`, which formats with `vsprintf` and then
+  draws in quads around 0x100); `0x49FF16` and `0x4A027D` "jump to
+  select" (the token prompt and the pause menu, `0x401FB0`: the levels'
+  typeface, 8 apart, centred on 0xA0, one call of `0x49B630` a
+  character); `0x401E20` to `0x401E72` "press jump to continue" (the
+  dialogue box `0x401C30` measures it in place and draws it by
+  `0x49B630`, at height 0x30, from (40 - length) * 4).
+- The boxes of the last two are drawn by `0x401B60(x, y, width, height,
+  ...)`, sizes in 4096ths, on a screen 512 wide: the pause menu's at
+  0x4A02A9 from 0xA0, 0xC0 wide (15 characters), the token prompt's at
+  0x49FF37 from 0x4D, 0x166 wide (27).
+- The level select (`0x438A50`) pushes "jump to select" and "cancel to go
+  back" at `0x439803` and `0x439813` for `0x49D750` at x = 13 * (the
+  first text's length) - 475 (`0x4397F3`), which is left of the screen:
+  they are not seen (no frame of the level select shows them).
+- A dialogue's text, whoever starts it (`0x401AD0`, `0x402420`,
+  `0x402610`, `0x4027F0`), is laid out by `0x401A00(text)` into the
+  buffer `0x50A298` (0x21C bytes, first filled with spaces): lines of 36
+  characters not counting `^` (which switches the highlight), broken at
+  the last space, each line but the last padded with spaces to 36; no
+  test of the buffer's end. The hints of the first level are the table
+  at `0x4F0EE8` (entries of four words: the hint's number, another
+  number, the text, a word; ended by a negative number),
+  registered by `0x4025C0`; a hint is started by picking up a block with
+  a question mark (`0x4A1362`: the item's kind is the hint's number).
+  Texts that name an action: `0x4F04D0` (fire, spin), `0x4F05BC` (jump),
+  `0x4F0638` (camera left and right), `0x4F0784` (jump), `0x4F07FC`
+  (jump), `0x4F08B8` (jump), `0x4F090C` (visor toggle, target lock,
+  fire), `0x4F0A18` (jump, spin), `0x4F3120` and `0x4F31EC` (target lock,
+  fire; the first lacks the name: "using the  button"), `0x4F42B8` and
+  `0x4F4384` (jump, twice each).
+- Seen run: the title, the options' hint before and after binding jump
+  to another key in the controls screen, the pause menu with a short and
+  a long name, the dialogue box's prompt, and the hint of the poles
+  (`0x4F07FC`), reached in the first level's corridor.

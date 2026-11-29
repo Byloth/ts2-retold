@@ -44,7 +44,10 @@ pub mod action {
     pub const CAMERA_LEFT: u32 = 0x0100;
     pub const CAMERA_RIGHT: u32 = 0x0200;
     pub const VISOR: u32 = 0x0400;
+    pub const TARGET_LOCK: u32 = 0x0800;
+    pub const CANCEL: u32 = 0x1000;
     pub const SPIN: u32 = 0x2000;
+    pub const JUMP: u32 = 0x4000;
     pub const FIRE: u32 = 0x8000;
 }
 

@@ -50,7 +50,7 @@ unused="albero:150:played-it vuoto:120:played-it scale:110:played-it basso:160:p
 
 # Every recording so far was made on the machine at the speed of a
 # computer of the game's time, and with the game setting its own pace.
-pace="--speed 1 --without steady-pace"
+pace="--speed 1 --without steady-pace --without named-keys"
 
 mkdir -p out/check
 one() {

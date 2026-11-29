@@ -9,7 +9,7 @@
 use andy_cpu::interp::Fault;
 
 use crate::mods::{
-    DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, ONE_TYPEFACE, ORBIT_CAMERA,
+    DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, NAMED_KEYS, ONE_TYPEFACE, ORBIT_CAMERA,
     RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, STRAIGHT_SHOTS, THIRTY_FRAMES, VISOR_ANYWHERE,
     VISOR_KEEPS_VIEW, VISOR_PASSAGE, WALK_IN_VISOR, WALKING_KEYS,
 };
@@ -54,7 +54,74 @@ pub fn replacement_points() -> Vec<u32> {
     points.collect()
 }
 
+/// The replacement of a `push` of a text that names an action
+/// (`crate::names::PLACES`).
+macro_rules! named_text {
+    ($site:expr) => {
+        Replacement {
+            modification: NAMED_KEYS,
+            address: |_| $site,
+            name: "a text that names an action, taken to be drawn",
+            callee_pops: 0,
+            resume: Some($site + crate::names::PUSH_LENGTH),
+            also_resumes: &[],
+            reference_only: true,
+            function: crate::names::take_text,
+        }
+    };
+}
+
 pub static REPLACEMENTS: &[Replacement] = &[
+    named_text!(0x0043_7695),
+    named_text!(0x0043_775F),
+    named_text!(0x0049_CBBA),
+    named_text!(0x0043_80AD),
+    named_text!(0x0043_9FEB),
+    named_text!(0x0043_AAA4),
+    named_text!(0x0043_A249),
+    named_text!(0x0049_BEF9),
+    named_text!(0x0049_C198),
+    named_text!(0x0049_C1A7),
+    Replacement {
+        modification: NAMED_KEYS,
+        address: |_| crate::names::BOXED_HINTS[0].site,
+        name: "the pause menu's hint",
+        callee_pops: 0,
+        resume: Some(crate::names::BOXED_HINTS[0].next),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::names::draw_boxed_hint,
+    },
+    Replacement {
+        modification: NAMED_KEYS,
+        address: |_| crate::names::BOXED_HINTS[1].site,
+        name: "the token prompt's hint",
+        callee_pops: 0,
+        resume: Some(crate::names::BOXED_HINTS[1].next),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::names::draw_boxed_hint,
+    },
+    Replacement {
+        modification: NAMED_KEYS,
+        address: |_| crate::names::CONTINUE_DRAWN,
+        name: "the dialogue box's \"press jump to continue\"",
+        callee_pops: 0,
+        resume: Some(crate::names::CONTINUE_DRAWN_NEXT),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::names::draw_continue,
+    },
+    Replacement {
+        modification: NAMED_KEYS,
+        address: |_| crate::names::WRAP,
+        name: "a dialogue's text, taken to be laid out",
+        callee_pops: 0,
+        resume: Some(crate::names::WRAP_BODY),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::names::wrap_named,
+    },
     Replacement {
         modification: VISOR_PASSAGE,
         address: |_| crate::camera::VISOR_LEFT,
