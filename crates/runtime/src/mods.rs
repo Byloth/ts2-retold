@@ -46,6 +46,7 @@ pub const VISOR_KEEPS_VIEW: &str = "visor-keeps-view";
 pub const VISOR_ANYWHERE: &str = "visor-anywhere";
 pub const WALK_IN_VISOR: &str = "walk-in-visor";
 pub const STRAIGHT_SHOTS: &str = "straight-shots";
+pub const VISOR_PASSAGE: &str = "visor-passage";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
 pub static CATALOGUE: &[Modification] = &[
@@ -225,6 +226,18 @@ pub static CATALOGUE: &[Modification] = &[
                   the original the game helps: it steers the shot to the object nearest his facing, or \
                   turns him towards it. In the visor a shot goes where it is aimed, as before. Decided \
                   by the owner.",
+    },
+    Modification {
+        id: VISOR_PASSAGE,
+        class: Class::Graphics,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "Going between the third person and the visor is a short passage (ADR 0021): the \
+                  picture fades to black in about an eighth of a second, the camera closing in on the \
+                  character on the way in, the view changes in the dark, and the picture comes back. \
+                  The original cuts from one to the other. It uses the game's own fade; if the \
+                  character is hurt or falls into a state without a visor meanwhile, he does not enter \
+                  it. The way in needs visor-anywhere and orbit-camera. Decided by the owner.",
     },
     Modification {
         id: WALKING_KEYS,

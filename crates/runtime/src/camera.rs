@@ -230,17 +230,138 @@ const CLEARED_ON_ENTERING: u32 = 0x0053_C83C;
 /// there. Under water, on a pole and in the other states that keep it out
 /// it stays out: the visor's view assumes an upright character.
 pub fn ask_for_visor(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.instructions += 4;
+    if m.os.controls.passage != Passage::None || !visor_allowed(m)? {
+        return Ok(());
+    }
+    // The press is marked as seen either way.
+    let seen = m.memory.read(PAD_BEFORE_HIGH, 1).unwrap_or(0);
+    let _ = m.memory.write(PAD_BEFORE_HIGH, 1, seen | 4);
+    if m.os.mods.is_enabled(crate::mods::VISOR_PASSAGE) {
+        m.os.controls.passage = Passage::Entering(0);
+        fade(m, 0)?;
+    } else {
+        enter_the_visor(m)?;
+    }
+    m.cpu.instructions += 6;
+    Ok(())
+}
+
+/// Whether the character's state lets the visor in.
+fn visor_allowed(m: &mut Machine) -> Result<bool, Stop> {
     let state = m.game_word(STATE)?;
     let under_water = m.game_half(CHARACTER_FLAGS)? & UNDER_WATER != 0;
-    if state & 0xF_FFFF & !STATE_ALLOWS_VISOR == 0 && !under_water {
-        m.set_game_word(VIEW, 3)?;
-        m.set_game_word(STATE, state | STATE_VISOR)?;
-        let seen = m.memory.read(PAD_BEFORE_HIGH, 1).unwrap_or(0);
-        let _ = m.memory.write(PAD_BEFORE_HIGH, 1, seen | 4);
-        m.set_game_word(CLEARED_ON_ENTERING, m.cpu.regs[3])?;
-        m.cpu.instructions += 6;
+    Ok(state & 0xF_FFFF & !STATE_ALLOWS_VISOR == 0 && !under_water)
+}
+
+/// What the original does on entering the visor, but for stopping the
+/// character.
+fn enter_the_visor(m: &mut Machine) -> Result<(), Stop> {
+    let state = m.game_word(STATE)?;
+    m.set_game_word(VIEW, 3)?;
+    m.set_game_word(STATE, state | STATE_VISOR)?;
+    m.set_game_word(CLEARED_ON_ENTERING, 0)
+}
+
+/// Going between the third person and the visor (`visor-passage`): the
+/// picture fades to black, the view changes in the dark, and the picture
+/// comes back. With the count of sixtieths of a second it has taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Passage {
+    #[default]
+    None,
+    Entering(i32),
+    Leaving(i32),
+}
+
+/// The game's fade of the picture: this sets the brightness it goes to
+/// (0x80 is the picture as it is, 0 black) and how fast; the game steps
+/// towards it once a frame. The brightness now is in `FADE_NOW`.
+const FADE: u32 = 0x004A_1BB0;
+const FADE_NOW: u32 = 0x0054_DE9C;
+/// Fast enough for black in about an eighth of a second.
+const FADE_SPEED: u32 = 0x20;
+/// If the dark has not come by then (something else has the fade), the
+/// view changes anyway.
+const PASSAGE_AT_MOST: i32 = 30;
+/// While the picture goes dark on the way into the visor the camera
+/// closes in on the character: by this much of its distance a sixtieth of
+/// a second, down to this.
+const CLOSING_IN: i32 = 96;
+const CLOSEST: i32 = 160;
+const DISTANCE: u32 = 0x26;
+/// The sound the original makes on leaving the visor, and the function
+/// that makes a sound at a place.
+const SOUND: u32 = 0x0049_E660;
+const SOUND_OF_LEAVING: u32 = 0x2B;
+const CHARACTER: u32 = 0x0052_F300;
+/// In the visor's function, the stretch that leaves the visor on a new
+/// press of its action (`eax` holds the view), and the instruction after.
+pub const VISOR_LEFT: u32 = 0x0040_4515;
+pub const VISOR_LEFT_DONE: u32 = 0x0040_4538;
+
+fn fade(m: &mut Machine, brightness: u32) -> Result<(), Stop> {
+    m.call_guest_c(FADE, &[brightness, brightness, brightness, FADE_SPEED])?;
+    Ok(())
+}
+
+/// Whether the dark has come, or has been waited for long enough.
+fn dark(m: &mut Machine, waited: i32) -> Result<bool, Stop> {
+    Ok(m.game_half(FADE_NOW)? == 0 || waited >= PASSAGE_AT_MOST)
+}
+
+/// The way into the visor, a frame of it: the camera closes in while the
+/// picture fades, and in the dark the visor is entered, if the character
+/// can still have it.
+fn pass_into_visor(m: &mut Machine, camera: u32, step: i32) -> Result<(), Stop> {
+    let Passage::Entering(waited) = m.os.controls.passage else { return Ok(()) };
+    if m.game_word(VIEW)? != 0 || !visor_allowed(m)? {
+        // Something else took the view, or he is hurt or fell: no visor.
+        m.os.controls.passage = Passage::None;
+        return fade(m, 0x80);
     }
-    m.cpu.instructions += 4;
+    if dark(m, waited)? {
+        m.os.controls.passage = Passage::None;
+        enter_the_visor(m)?;
+        return fade(m, 0x80);
+    }
+    let distance = m.game_half(camera + DISTANCE)? as u16 as i16 as i32;
+    let nearer = (distance - CLOSING_IN * step).max(CLOSEST.min(distance));
+    m.set_game_half(camera + DISTANCE, nearer as u32 & 0xFFFF)?;
+    m.os.controls.passage = Passage::Entering(waited + step);
+    Ok(())
+}
+
+/// In place of the stretch that leaves the visor (`eax` holds the view,
+/// 4 in the visor; it is 5 after, to leave): with the passage the picture
+/// fades first, and the visor is left in the dark.
+pub fn leave_visor(m: &mut Machine) -> Result<(), Stop> {
+    m.cpu.instructions += 2;
+    if m.cpu.regs[0] != 4 || m.os.controls.passage != Passage::None {
+        return Ok(());
+    }
+    m.os.controls.passage = Passage::Leaving(0);
+    fade(m, 0)
+}
+
+/// The way out of the visor, a frame of it.
+fn pass_out_of_visor(m: &mut Machine, step: i32) -> Result<(), Stop> {
+    let Passage::Leaving(waited) = m.os.controls.passage else { return Ok(()) };
+    if m.game_word(VIEW)? != 4 {
+        // The game put the visor away itself.
+        m.os.controls.passage = Passage::None;
+        return fade(m, 0x80);
+    }
+    if dark(m, waited)? {
+        m.os.controls.passage = Passage::None;
+        m.set_game_word(VIEW, 5)?;
+        let esp = m.cpu.regs[4];
+        m.cpu.regs[4] = esp - 0x20;
+        m.call_guest_c(SOUND, &[SOUND_OF_LEAVING, CHARACTER])?;
+        m.cpu.regs[4] = esp;
+        return fade(m, 0x80);
+    }
+    m.os.controls.passage = Passage::Leaving(waited + step);
     Ok(())
 }
 
@@ -288,6 +409,7 @@ pub fn aim_visor(m: &mut Machine) -> Result<(), Stop> {
     // The visor turns the camera itself: no tilt of the follower's is in it.
     m.os.controls.tilt_applied = 0;
     let step = m.cpu.regs[3] as i32;
+    pass_out_of_visor(m, step)?;
     let [sideways, down] = player_turn(m, step);
     if sideways != 0 {
         let heading = m.game_half(HEADING)? as i32;
@@ -333,6 +455,7 @@ pub fn turn_camera(m: &mut Machine) -> Result<(), Stop> {
         let rotation = m.game_half(camera + ROTATION_UP_AND_DOWN)? as i32;
         m.set_game_half(camera + ROTATION_UP_AND_DOWN, (rotation - applied) as u32 & 0xFFF)?;
     }
+    pass_into_visor(m, camera, step)?;
     let turned = player_turn(m, step);
     let found = m.game_half(camera + ELEVATION)? as u16 as i16 as i32;
     let active = m.memory.read(OPTIONS, 1).unwrap_or(0) & CAMERA_TURNS_BY_ITSELF != 0;

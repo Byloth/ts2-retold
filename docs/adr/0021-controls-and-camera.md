@@ -243,6 +243,20 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     and is kept out), swimming, the pace of half as a feel, and what the
     owner makes of the scatter.
 
+17. **A short passage between the third person and the visor**
+    (`visor-passage`, the owner's note 8). With the game's own fade of the
+    picture (`0x4A1BB0`, which sets the brightness to go to; the game
+    steps to it once a frame): on the way in the press starts a fade to
+    black and the camera's distance is brought down while it lasts; when
+    the picture is dark the visor is entered, if the character can still
+    have it, and the fade goes back. On the way out the stretch that
+    leaves the visor (`0x404515`) starts the fade and the visor is left in
+    the dark. About an eighth of a second each way. If the dark does not
+    come in half a second, something else having the fade, the view
+    changes anyway. Seen frame by frame in a recording: the closing in is
+    hardly seen in so short a fade; the easing out of the game's camera
+    after leaving is.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

@@ -99,6 +99,8 @@ pub struct Controls {
     return_down: bool,
     return_is_accept: bool,
     accept_added: bool,
+    /// Where a passage between the third person and the visor has got to.
+    pub(crate) passage: crate::camera::Passage,
     /// Whether the visor is on because a button is held.
     visor_held: bool,
     /// Whether the last frame's mask had the visor's action from here: the
@@ -131,6 +133,7 @@ impl Default for Controls {
             return_down: false,
             return_is_accept: false,
             accept_added: false,
+            passage: crate::camera::Passage::None,
             visor_held: false,
             visor_asked: false,
         }
