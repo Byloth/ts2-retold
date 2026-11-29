@@ -324,3 +324,17 @@ out of here into the roadmap or an ADR when work on them starts.
   an `rhw` of zero or less does (taken as 1 here): ADR 0014.
 - `IDirectDrawSurface4::Unlock` on a surface whose lock is held by `GetDC`
   returns `DDERR_NOTLOCKED` here; the real code is not known.
+
+## Languages: words that are pictures
+
+- **The loading screens' words are drawn in the wrong place in another
+  language.** "Loading..." and "press jump" are pictures on the page the
+  levels' typeface shares, drawn in each language on its own disc; the
+  atlas used to replace the whole page with the reference's, so they came
+  out in English, and now only the typeface's cells are replaced. But the
+  reference's code draws one strip of the page for each (rows 201 to 233
+  for "loading"), and the Italian page has two lines for each, elsewhere:
+  what shows is "CARICAMENTO" with the foot of the line above it. Where
+  the reference's code has that strip, and what the Italian build's has in
+  its place, is still to find (not a sprite sheet's record: those are the
+  same in the two builds).

@@ -84,15 +84,21 @@ pub fn build(game_dirs: &[PathBuf]) -> Result<Atlases, String> {
 }
 
 impl Atlases {
-    /// A texture file with every known page of a typeface in it replaced
-    /// by that typeface's atlas; `None` if it has none.
+    /// A texture file with, in every known page of a typeface in it, the
+    /// typeface's cells replaced by the atlas's; `None` if it has none.
     pub fn in_texture_file(&self, file: &[u8]) -> Option<Vec<u8>> {
         let pictures = textures::pictures(file).ok()?;
         let mut changed = None;
         for picture in pictures.into_iter().filter(is_candidate) {
             let Some(page) = typeface::known_page(&builds::sha256_hex(&picture.pixels)) else { continue };
             if let Some(atlas) = self.0.iter().find(|atlas| std::ptr::eq(atlas.face, page.face)) {
-                let atlas = textures::Picture { pixels: atlas.pixels.clone(), ..picture };
+                // Only the typeface's own cells are the atlas's: what else
+                // the page holds (the levels' typeface shares its page
+                // with the loading screens' words, drawn in each
+                // language) stays this file's.
+                let cells = atlas.face.cut(&atlas.pixels);
+                let pixels = atlas.face.page(&picture.pixels, &cells);
+                let atlas = textures::Picture { pixels, ..picture };
                 changed = textures::with_picture(changed.as_deref().unwrap_or(file), &atlas).ok();
             }
         }
