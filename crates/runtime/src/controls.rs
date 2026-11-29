@@ -28,8 +28,6 @@ const WALK: [u32; 2] = [0x0073_1CD8, 0x0073_1CDC];
 const WHOLE_PUSH: u32 = 0x8000;
 /// The mask of actions held, 16 bits.
 const ACTIONS: u32 = 0x0052_9B00;
-/// The pad word the game's own code reads while playing, a frame's.
-const PAD: u32 = 0x0052_AD88;
 /// 0 the camera follows, 3 going into the visor, 4 the visor (first
 /// person), 5 leaving it.
 const VIEW: u32 = 0x0050_A13C;
@@ -77,11 +75,6 @@ pub struct Controls {
     pub stick_turn: [i32; 2],
     /// Whether moving the mouse or the stick up looks down.
     pub inverted: bool,
-    /// Whether the camera is the one the player turns, and not one of the
-    /// game's two: chosen in the pause menu.
-    pub camera_orbits: bool,
-    /// The pause menu's name for that camera, in the game's language.
-    pub orbit_camera_text: Vec<u8>,
     /// The wordings of the options' entry "mouse and camera" and its
     /// page, in the game's language.
     pub page_wording: andy_recomp::menu::MouseAndCameraWording,
@@ -93,10 +86,13 @@ pub struct Controls {
     /// the camera's own elevation as the orbit left it; how far the view
     /// is tilted up beyond the camera's lowest place, and the tilt now in
     /// the camera's rotation.
-    pub(crate) view: i32,
-    pub(crate) elevation_left: Option<i32>,
+    pub(crate) view: Option<i32>,
     pub(crate) tilt: i32,
     pub(crate) tilt_applied: i32,
+    /// For how many sixtieths of a second more the camera is taken as
+    /// being turned by the player, and the angle sideways he put it at.
+    pub(crate) left_alone: i32,
+    pub(crate) yaw_put: u32,
     /// Whether the visor is on because a button is held.
     visor_held: bool,
     /// Whether the last frame's mask had the visor's action from here: the
@@ -118,15 +114,14 @@ impl Default for Controls {
             // Twice and once the rate of the camera's two actions.
             stick_turn: [32 * 256, 16 * 256],
             inverted: false,
-            camera_orbits: true,
-            orbit_camera_text: b"orbit camera".to_vec(),
             page_wording: andy_recomp::menu::mouse_and_camera_wording(None),
             page: crate::options::Page::default(),
             turn_left_over: [0; 2],
-            view: 0,
-            elevation_left: None,
+            view: None,
             tilt: 0,
             tilt_applied: 0,
+            left_alone: 0,
+            yaw_put: 0,
             visor_held: false,
             visor_asked: false,
         }
@@ -174,7 +169,6 @@ impl Controls {
                 text += &format!("{key}={name}\n");
             }
         }
-        text += &format!("camera={}\n", if self.camera_orbits { "orbit" } else { "game" });
         text
     }
 
@@ -199,11 +193,9 @@ impl Controls {
                     }
                 }
                 "vertical_inverted" => self.inverted = yes_or_no.unwrap_or(self.inverted),
-                "camera" => match value {
-                    "orbit" => self.camera_orbits = true,
-                    "game" => self.camera_orbits = false,
-                    _ => {}
-                },
+                // What an earlier file may say of a third camera: there
+                // is none any more.
+                "camera" => {}
                 _ => {
                     let button = BUTTON_KEYS.iter().position(|&button| button == key);
                     let binding = BINDING_NAMES.into_iter().find(|&(name, _)| name == value);
@@ -317,12 +309,6 @@ pub fn add_walking_keys(m: &mut Machine) -> Result<(), Stop> {
     Ok(())
 }
 
-/// The camera's actions held in this frame: left and right.
-pub(crate) fn camera_actions(m: &mut Machine) -> Result<(bool, bool), Stop> {
-    let pad = m.game_half(PAD)?;
-    Ok((pad & action::CAMERA_LEFT != 0, pad & action::CAMERA_RIGHT != 0))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,17 +319,16 @@ mod tests {
         assert_eq!(
             controls.settings_text(),
             "mouse_sensitivity=4\nvertical_inverted=no\nleft_button=fire\nright_button=visor\n\
-             middle_button=spin\nfourth_button=nothing\ncamera=orbit\n"
+             middle_button=spin\nfourth_button=nothing\n"
         );
         controls.set_sensitivity(9);
         controls.inverted = true;
         controls.buttons[1] = Binding::Action(action::SPIN);
         controls.buttons[3] = Binding::Action(action::FIRE);
-        controls.camera_orbits = false;
         let text = controls.settings_text();
         let mut read = Controls::default();
         read.read_settings(&text);
-        assert_eq!((read.turn, read.inverted, read.camera_orbits), ([9 * SENSITIVITY_STEP; 2], true, false));
+        assert_eq!((read.turn, read.inverted), ([9 * SENSITIVITY_STEP; 2], true));
         assert_eq!(read.buttons, controls.buttons);
         assert_eq!(read.settings_text(), text);
     }
@@ -379,10 +364,9 @@ mod tests {
         let mut os = crate::os::Os::new(files());
         assert_eq!(os.controls.settings_text(), Controls::default().settings_text());
         os.controls.set_sensitivity(2);
-        os.controls.camera_orbits = false;
         os.keep_settings();
         let again = crate::os::Os::new(files());
-        assert_eq!((again.controls.sensitivity(), again.controls.camera_orbits), (2, false));
+        assert_eq!(again.controls.sensitivity(), 2);
         std::fs::remove_dir_all(&directory).unwrap();
     }
 }

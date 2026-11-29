@@ -164,6 +164,29 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     (`0x405825`) and taken off before it next runs, so that the game's own
     easing of that rotation goes on from its own value.
 
+13. **No third camera: the player turns the game's own two**
+    (2026-11-29; the owner's notes 2 and 3 after playing). The camera
+    that "orbited" replaced the game's decision of the two angles, and so
+    left out what that decision does besides (the swinging away from
+    walls, the easing), was abrupt, and stood as a third choice in the
+    pause menu that behaved like the passive one. Points 3 and 9 above
+    are withdrawn. Now:
+    - before the game decides the angles (`0x4046CE`, one instruction),
+      the player's turn of the frame is added to them;
+    - where all the branches of that decision arrive (`0x4053B1`, one
+      instruction), what the player set is put back over what the game
+      changed: the view up and down for as long as it is kept, and for the
+      active camera the angle sideways while he is turning it or has done
+      within a second and a half;
+    - the game then places the camera as it always does, eased;
+    - the **passive** camera stays where the player puts it; the
+      **active** one, left alone for a second and a half, goes back behind
+      the character and to its own height, as the game's does. Turning the
+      camera also starts again the game's own count of how long the
+      character has stood still, as the camera's two actions do.
+    The pause menu has its two cameras again, the settings file no longer
+    names a camera, and the modification is still `orbit-camera`.
+
 ## Still to build
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev

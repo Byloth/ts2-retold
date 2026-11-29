@@ -177,18 +177,18 @@ pub static CATALOGUE: &[Modification] = &[
                   has nothing on those four keys. Decided by the owner.",
     },
     Modification {
-        id: ORBIT_CAMERA,
+        id: ORBIT_CAMERA, // (the name is from when it was a camera of its own)
         class: Class::Gameplay,
         affects_simulation: true,
         enabled_by_default: true,
-        summary: "The camera goes around the character as the mouse moves, sideways and up and down, and stays \
-                  where it is put (ADR 0021). The original's camera decides its own angles (it turns behind the \
-                  character, swings away from walls, comes back to one elevation); that decision is replaced, and \
-                  the game's own code still places the camera from the angles, brings it nearer when something is \
-                  in the way and turns it to the character. The camera's two actions turn it as in the original's \
-                  \"passive\" camera. The directions the character walks in follow the camera, as in the original. \
-                  In the visor (first person) the mouse aims. Cameras the levels script and the pause are \
-                  the original's.",
+        summary: "The player turns the game's camera, with the mouse or a joypad's second stick (ADR 0021): \
+                  his turn is added to the camera's two angles before the game decides them, and what he \
+                  set is kept where the game would undo it. The camera that does not turn by itself \
+                  (\"passive\") stays where he puts it; the one that does (\"active\"), left alone for a \
+                  second and a half, goes back behind the character as it does in the original. \
+                  Everything else is the game's: the easing, the swinging away from walls, the scripted \
+                  cameras. Looking up beyond the camera's lowest place tilts the view past the \
+                  character. In the visor (first person) the mouse aims.",
     },
     Modification {
         id: LANGUAGE,

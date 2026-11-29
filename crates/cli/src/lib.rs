@@ -324,7 +324,6 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
         }
         _ => None,
     };
-    let orbit_camera_text = andy_recomp::menu::orbit_camera_wording(language);
     let render_scale = if mods.is_enabled(andy_runtime::mods::RENDER_SCALE) { scale } else { 1 };
     let page_wording = andy_recomp::menu::mouse_and_camera_wording(language);
     if one_typeface && mods.is_enabled(andy_runtime::mods::MENU_LOAD_SAVE_WORDING) {
@@ -425,7 +424,6 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
                 gpu,
                 input,
                 state,
-                orbit_camera_text,
                 render_scale,
                 speed,
                 draw_distance: distance,
@@ -444,7 +442,6 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
             let mut os = Os::new(files);
             os.command_line_arguments = game_args;
             os.mods = mods;
-            os.controls.orbit_camera_text = orbit_camera_text.to_vec();
             os.draw_distance = distance;
             os.controls.page_wording = page_wording;
             os.addresses = addresses;
@@ -644,8 +641,6 @@ struct BootOptions {
     input: Option<PathBuf>,
     /// Where the game writes and finds its own files.
     state: PathBuf,
-    /// The pause menu's name for the camera the mouse turns.
-    orbit_camera_text: &'static [u8],
     /// The grain triangles are drawn at (the `render-scale` modification).
     render_scale: u32,
     /// How many times the reference machine's speed the machine runs at.
@@ -697,7 +692,6 @@ fn boot(image: &Image, options: BootOptions) {
         frames,
         input,
         state: write_dir,
-        orbit_camera_text,
         render_scale,
         speed,
         draw_distance,
@@ -722,7 +716,6 @@ fn boot(image: &Image, options: BootOptions) {
     }
     os.command_line_arguments = game_args;
     os.mods = mods;
-    os.controls.orbit_camera_text = orbit_camera_text.to_vec();
     os.draw_distance = draw_distance;
     os.controls.page_wording = page_wording;
     os.addresses = addresses;
