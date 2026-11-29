@@ -338,3 +338,15 @@ out of here into the roadmap or an ADR when work on them starts.
   the reference's code has that strip, and what the Italian build's has in
   its place, is still to find (not a sprite sheet's record: those are the
   same in the two builds).
+
+## Recordings that no longer replay
+
+- **The owner's four sessions in Italian** (`albero`, `vuoto`, `scale`,
+  `basso`, with their starting states in `out/state/NAME-inizio`) were
+  played on the machine of the game's time, where the game's time step
+  follows the cost of each frame; a change to what the Italian game loads
+  (the page of the loading words) moved that cost, and they no longer
+  arrive where they went (the tree's top, the stairs). A recording is only
+  as steady as the pace it was made at: at the pace of ADR 0023 the step
+  is one sixtieth whatever a frame costs, as long as it fits. To be played
+  again, and the claim checked on them.
