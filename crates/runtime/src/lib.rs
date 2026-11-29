@@ -23,6 +23,7 @@ pub mod input;
 pub mod keys;
 pub mod mods;
 pub mod names;
+pub mod notices;
 pub mod options;
 pub mod os;
 pub mod pace;

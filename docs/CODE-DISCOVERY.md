@@ -250,3 +250,16 @@ seen in a run.
   first stage takes eight in a row. Seen: with the game's own aim the
   same recorded shots hit 19 times in 61 and won the first stage; with
   `straight-shots` (no aim of the game's, and scatter) none of them hit.
+
+## The notices at the start (reference build; read for `brief-notices`)
+
+- `0x438520(picture)` shows one notice; the front end calls it twice
+  (`0x4384C9`: pictures 2 and 3, trademarks and rating).
+- It counts 600 sixtieths of a second down in `esi` by the time step,
+  starts the fade to black (`0x4A1BB0(0, 0, 0, 12)`) when 23 are left and
+  returns at 0.
+- A new press of jump, fire, spin or cancel (`0xF000` in the menus' word
+  `0x88279C`, not in the one before, `0x882794`) sets the count to 24,
+  which starts that fade, when the count is under `edi`: 300, or 600 when
+  the word at `0x72EFD8` is set (`0x438586..0x4385A2`). So the original
+  lets a notice be ended after five seconds.

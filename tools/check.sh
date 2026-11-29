@@ -38,7 +38,7 @@ unset TS2_LANGUAGE_DIR TS2_OTHER_DISCS
 # it comes, from the state kept in out/state/NAME-inizio (a saved game):
 # it is run in the interpreter by either program, the compiled game being
 # the English one, and needs the Italian disc in ref/game-it.
-runs="level:260 pause:200 options:170 options-list:135 en-menu:150 mouse-page:205 robot:94:new stairs:90:new wall:100:new orbit:64:new-orbit visor:70:new-orbit pad:64:new-orbit wasd:59:new-orbit tilt:62:new-orbit walk:70:new-now camera2:52:new-now aim:40:new-now return:40:new-now anywhere:40:new-now visorwalk:42:new-now shots:39:new-now feel:45:new-now leave:40:new-now"
+runs="level:260 pause:200 options:170 options-list:135 en-menu:150 mouse-page:205 robot:94:new stairs:90:new wall:100:new orbit:64:new-orbit visor:70:new-orbit pad:64:new-orbit wasd:59:new-orbit tilt:62:new-orbit walk:70:new-now camera2:52:new-now aim:40:new-now return:40:new-now anywhere:40:new-now visorwalk:42:new-now shots:39:new-now feel:45:new-now leave:40:new-now visorshots:40:new-now"
 # Not run any more: albero, vuoto, scale and basso (`played-it`), four
 # sessions the owner played in Italian on the machine of the game's time.
 # There the game's pace follows the cost of its frames, and the Italian
@@ -50,7 +50,7 @@ unused="albero:150:played-it vuoto:120:played-it scale:110:played-it basso:160:p
 
 # Every recording so far was made on the machine at the speed of a
 # computer of the game's time, and with the game setting its own pace.
-pace="--speed 1 --without steady-pace --without named-keys"
+pace="--speed 1 --without steady-pace --without named-keys --without brief-notices"
 
 mkdir -p out/check
 one() {

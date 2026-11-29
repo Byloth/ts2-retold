@@ -1,11 +1,14 @@
-//! Where the character's shots go outside the visor (`straight-shots`,
-//! ADR 0021).
+//! Where the character's shots go (`straight-shots`, ADR 0021).
 //!
 //! Fired in third person, the original's laser is given the character's
 //! heading and a mark that asks for help: the game then looks for the
 //! object nearest his facing and either steers the shot to it or turns
 //! him towards it. This takes the help away and gives the shot a little
 //! scatter instead, more the faster he moves.
+//!
+//! Fired in the visor, the original's shot goes where the view looks. So
+//! it does here while he stands; while he moves it is scattered too, by
+//! his speed.
 //!
 //! Addresses are the reference build's; see `docs/CODE-DISCOVERY.md`.
 
@@ -26,6 +29,44 @@ const RUNNING: i32 = 960;
 /// game's unit of angle: about two thirds of a degree, and about four.
 const SCATTER_STANDING: i32 = 8;
 const SCATTER_RUNNING: i32 = 48;
+
+/// In the same function: the five instructions that aim a shot fired in
+/// the visor along the camera's view (elevation in `ebx`, direction in
+/// `esi`, no help asked in `ebp`, the character in `edx`) and jump to the
+/// instruction after both stretches.
+pub const VISOR_SHOT_AIMED: u32 = 0x0043_4BCE;
+/// The camera's rotation up and down and sideways, and where on the stack
+/// the function has the character it was called with at that point.
+const VIEW_UP_AND_DOWN: u32 = 0x0052_F3C0;
+const VIEW_SIDEWAYS: u32 = 0x0052_F3C2;
+const CHARACTER_ARGUMENT: u32 = 0x38;
+
+/// How fast the character moves, forwards or sideways, whichever is more.
+fn speed(m: &mut Machine) -> Result<i32, Stop> {
+    let mut speed = 0;
+    for at in SPEEDS {
+        speed = speed.max((m.game_word(at)? as i32).abs());
+    }
+    Ok(speed.min(RUNNING))
+}
+
+/// In place of the instructions that aim a shot fired in the visor: along
+/// the view, as the original has it, and off by a scatter that is nothing
+/// while he stands and grows with his speed.
+pub fn aim_visor_shot(m: &mut Machine) -> Result<(), Stop> {
+    let up = -(m.game_half(VIEW_UP_AND_DOWN)? as u16 as i16 as i32);
+    let sideways = m.game_half(VIEW_SIDEWAYS)? as u16 as i16 as i32;
+    let most = SCATTER_RUNNING * speed(m)? / RUNNING;
+    let state = &mut m.os.scatter;
+    let (off_sideways, off_up) = if most > 0 { (scatter(state, most), scatter(state, most)) } else { (0, 0) };
+    m.cpu.regs[3] = (up + off_up) as u32;
+    m.cpu.regs[6] = (sideways + off_sideways) as u32;
+    let esp = m.cpu.regs[4];
+    m.cpu.regs[2] = m.game_word(esp.wrapping_add(CHARACTER_ARGUMENT))?;
+    m.cpu.regs[5] = 0;
+    m.cpu.instructions += 6;
+    Ok(())
+}
 
 /// The next number of the scatter's own sequence: the same every run, so
 /// that a recording replays, and none of the game's own random numbers
@@ -50,11 +91,7 @@ fn scatter(state: &mut u32, most: i32) -> i32 {
 pub fn aim_shot(m: &mut Machine) -> Result<(), Stop> {
     let character = m.cpu.regs[2];
     let heading = m.game_half(character + HEADING)? as u16 as i16 as i32;
-    let mut speed = 0;
-    for at in SPEEDS {
-        speed = speed.max((m.game_word(at)? as i32).abs());
-    }
-    let most = SCATTER_STANDING + (SCATTER_RUNNING - SCATTER_STANDING) * speed.min(RUNNING) / RUNNING;
+    let most = SCATTER_STANDING + (SCATTER_RUNNING - SCATTER_STANDING) * speed(m)? / RUNNING;
     let state = &mut m.os.scatter;
     let (sideways, up) = (scatter(state, most), scatter(state, most));
     m.cpu.regs[6] = (heading + sideways) as u32;

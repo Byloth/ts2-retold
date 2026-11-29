@@ -517,7 +517,10 @@ const WATCH_SLICE: u64 = 100_000;
 fn watch(machine: &mut Machine, budget: u64, watches: &[(u32, u32)]) -> Stop {
     let end = machine.cpu.instructions.saturating_add(budget);
     let read = |machine: &mut Machine| -> Vec<Option<Vec<u8>>> {
-        watches.iter().map(|&(address, len)| machine.memory.dump(address, len).map(|bytes| bytes.to_vec())).collect()
+        watches
+            .iter()
+            .map(|&(address, len)| machine.memory.dump(address, len).map(|bytes| bytes.to_vec()))
+            .collect()
     };
     let mut frame = machine.os.ddraw.frames;
     let mut seen = read(machine);
@@ -541,7 +544,11 @@ fn watch(machine: &mut Machine, budget: u64, watches: &[(u32, u32)]) -> Stop {
                     Some(bytes) => bytes.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" "),
                     None => "not mapped".to_string(),
                 };
-                println!("watch {frame} {} {} {address:#010x}  {hex}", machine.os.keyboard_reads, machine.clock());
+                println!(
+                    "watch {frame} {} {} {address:#010x}  {hex}",
+                    machine.os.keyboard_reads,
+                    machine.clock()
+                );
             }
         }
         seen = now;

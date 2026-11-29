@@ -333,6 +333,15 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
     kept. In the visor it is now dropped, so on leaving the camera goes
     to its own place behind the character, level, as the game has it.
     Seen in the frames of the `leave` recording.
+21. **Shots in the visor scatter while he moves** (2026-11-30, the
+    owner, after the slime boss of level 6, which `straight-shots` made
+    far harder than it was made to be: `docs/CODE-DISCOVERY.md`). The
+    rule is now whole: outside the visor a shot is straight and a little
+    off, more with his speed; in the visor it is exact while he stands,
+    as the original's, and off by his speed alone while he moves
+    (`0x434BCE`, the visor's stretch of the function that fires). A run
+    that only stands in the visor is the original's to the instruction;
+    one that walks is not (the `visorshots` recording).
 
 ## Still to build
 

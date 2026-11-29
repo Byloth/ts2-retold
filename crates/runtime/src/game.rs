@@ -9,9 +9,9 @@
 use andy_cpu::interp::Fault;
 
 use crate::mods::{
-    DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, NAMED_KEYS, ONE_TYPEFACE, ORBIT_CAMERA,
-    RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, STRAIGHT_SHOTS, THIRTY_FRAMES, VISOR_ANYWHERE,
-    VISOR_KEEPS_VIEW, VISOR_PASSAGE, WALK_IN_VISOR, WALKING_KEYS,
+    BRIEF_NOTICES, DRAW_DISTANCE, FAR_ENEMIES, MENU_ARROWS_BY_TEXT, MOUSE_CONTROLS, NAMED_KEYS, ONE_TYPEFACE,
+    ORBIT_CAMERA, RETURN_ACCEPTS, SKIP_MODE_SELECT, STEADY_PACE, STRAIGHT_SHOTS, THIRTY_FRAMES,
+    VISOR_ANYWHERE, VISOR_KEEPS_VIEW, VISOR_PASSAGE, WALK_IN_VISOR, WALKING_KEYS,
 };
 use crate::{Machine, Stop};
 
@@ -141,6 +141,26 @@ pub static REPLACEMENTS: &[Replacement] = &[
         also_resumes: &[],
         reference_only: true,
         function: crate::shots::aim_shot,
+    },
+    Replacement {
+        modification: STRAIGHT_SHOTS,
+        address: |_| crate::shots::VISOR_SHOT_AIMED,
+        name: "the aim of a shot in the visor",
+        callee_pops: 0,
+        resume: Some(crate::shots::SHOT_AIMED_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::shots::aim_visor_shot,
+    },
+    Replacement {
+        modification: BRIEF_NOTICES,
+        address: |_| crate::notices::WAIT_SET,
+        name: "how soon a press ends a notice",
+        callee_pops: 0,
+        resume: Some(crate::notices::WAIT_SET_DONE),
+        also_resumes: &[],
+        reference_only: true,
+        function: crate::notices::set_wait,
     },
     Replacement {
         modification: WALK_IN_VISOR,

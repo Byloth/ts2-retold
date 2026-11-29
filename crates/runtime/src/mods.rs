@@ -50,6 +50,7 @@ pub const VISOR_PASSAGE: &str = "visor-passage";
 pub const VISOR_SWAY: &str = "visor-sway";
 pub const FAR_ENEMIES: &str = "far-enemies";
 pub const NAMED_KEYS: &str = "named-keys";
+pub const BRIEF_NOTICES: &str = "brief-notices";
 
 pub static CATALOGUE: &[Modification] = &[
     Modification {
@@ -226,8 +227,20 @@ pub static CATALOGUE: &[Modification] = &[
         summary: "A shot fired outside the visor goes straight where the character faces, a little off: \
                   up to two thirds of a degree standing and about four degrees running (ADR 0021). In \
                   the original the game helps: it steers the shot to the object nearest his facing, or \
-                  turns him towards it. In the visor a shot goes where it is aimed, as before. Decided \
-                  by the owner.",
+                  turns him towards it. In the visor a shot goes where it is aimed while he stands, \
+                  as before, and is scattered by his speed while he moves (he walks there with \
+                  `walk-in-visor`). Decided by the owner.",
+    },
+    Modification {
+        id: BRIEF_NOTICES,
+        class: Class::Feature,
+        affects_simulation: false,
+        enabled_by_default: true,
+        summary: "The two notices shown when the game starts, on trademarks and on its rating, can be \
+                  ended by a press of jump, fire, spin or cancel once they have been shown for a \
+                  second, with the fade to black they end with anyway. In the original a press ends \
+                  them only after five seconds; left alone they stay their ten seconds here too. \
+                  Decided by the owner.",
     },
     Modification {
         id: VISOR_PASSAGE,

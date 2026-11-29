@@ -462,7 +462,7 @@ Added by the owner the same day:
 
 - The boss of level 6 grows back as fast as the original's does (see
   `docs/CODE-DISCOVERY.md`): the game balances that with shots that find
-  their target by themselves. With `straight-shots` they do not, and the
-  boss is far harder than it was made to be. To be decided by the owner:
-  what `straight-shots` does against a target that has to be hit many
-  times in a row.
+  their target by themselves. With `straight-shots` they do not. The
+  owner's answer (ADR 0021, point 21): in the visor a shot is exact while
+  he stands. Whether the boss can be beaten that way, by aiming, is for
+  him to play: not seen.
