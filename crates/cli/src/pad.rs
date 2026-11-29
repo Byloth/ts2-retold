@@ -1,6 +1,11 @@
-//! A real joypad for the game (ADR 0021): the first one found when the
-//! game starts becomes the machine's joystick ([`andy_runtime::win32::dinput::Pad`]),
-//! which the game looks for once, at its start.
+//! A real joypad for the game (ADR 0021). The game looks for joysticks
+//! once, at its start, so the machine has its joystick
+//! ([`andy_runtime::win32::dinput::Pad`]) plugged in from the start
+//! wherever real pads can be read; a real pad becomes that joystick's
+//! hands whenever it is plugged in, and until then, or pulled out, the
+//! joystick is at rest. (The system tells of the pads it has a moment
+//! after it is asked, never at once: looking for one only at the start
+//! found none.)
 //!
 //! Its controls go to DirectInput's as a pad of the game's time would
 //! report them: the left stick as x and y, the right one as the rotations
@@ -12,32 +17,38 @@ use andy_runtime::win32::dinput::Pad;
 #[cfg(windows)]
 pub struct Pads {
     gilrs: gilrs::Gilrs,
-    chosen: gilrs::GamepadId,
+    /// The pad read: the first that was plugged in, while it stays.
+    chosen: Option<gilrs::GamepadId>,
 }
 
 #[cfg(windows)]
 impl Pads {
-    /// The first joypad plugged in, if there is one and the system's
-    /// service for them can be reached.
+    /// The system's service for joypads, if it can be reached.
     pub fn open() -> Option<Pads> {
         let gilrs = gilrs::Gilrs::new().ok()?;
-        let chosen = gilrs.gamepads().next().map(|(id, _)| id)?;
-        Some(Pads { gilrs, chosen })
+        Some(Pads { gilrs, chosen: None })
     }
 
-    pub fn name(&self) -> String {
-        self.gilrs.gamepad(self.chosen).name().to_string()
-    }
-
-    /// What the pad is doing now. Pulled out, it reads as one at rest.
+    /// What the pad is doing now. With none plugged in, it reads as one
+    /// at rest. A pad that comes, when none is read, is named once.
     pub fn read(&mut self) -> Pad {
         use gilrs::{Axis, Button};
-        // The library keeps each pad's state up to date as its events are taken.
+        // The library keeps each pad's state up to date as its events are
+        // taken, and tells of pads coming and going through them.
         while self.gilrs.next_event().is_some() {}
-        let pad = self.gilrs.gamepad(self.chosen);
-        if !pad.is_connected() {
-            return Pad::default();
+        if self.chosen.is_some_and(|id| self.gilrs.connected_gamepad(id).is_none()) {
+            println!("joypad                 pulled out");
+            self.chosen = None;
         }
+        if self.chosen.is_none() {
+            if let Some((id, pad)) = self.gilrs.gamepads().next() {
+                println!("joypad                 {}", pad.name());
+                self.chosen = Some(id);
+            }
+        }
+        let Some(pad) = self.chosen.and_then(|id| self.gilrs.connected_gamepad(id)) else {
+            return Pad::default();
+        };
         let axis = |value: f32| (value.clamp(-1.0, 1.0) * 32767.0).round() as i16;
         let pressed = |button: Button| pad.is_pressed(button);
         let trigger = |button: Button| pad.button_data(button).map_or(0.0, |data| data.value());
@@ -98,10 +109,6 @@ pub struct Pads;
 impl Pads {
     pub fn open() -> Option<Pads> {
         None
-    }
-
-    pub fn name(&self) -> String {
-        String::new()
     }
 
     pub fn read(&mut self) -> Pad {

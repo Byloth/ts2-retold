@@ -347,8 +347,10 @@ What the game does was read from its code first (`docs/CODE-DISCOVERY.md`,
 
 - The joypad on Linux: the `gilrs` crate wants the system's libudev
   headers there, which this project does not ask to be installed. On
-  Windows the window reads the first pad found when the game starts
-  (`crates/cli/src/pad.rs`) — written and type-checked, never run.
+  Windows the machine's joystick is plugged in from the start and a real
+  pad drives it from whenever it is plugged in (`crates/cli/src/pad.rs`;
+  looking for a pad only at the start found none, the system telling of
+  them a moment later) — written and type-checked, never run with a pad.
 
 ## Consequences and what is not verified
 

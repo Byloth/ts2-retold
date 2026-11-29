@@ -466,3 +466,26 @@ Added by the owner the same day:
   owner's answer (ADR 0021, point 21): in the visor a shot is exact while
   he stands. Whether the boss can be beaten that way, by aiming, is for
   him to play: not seen.
+
+## A language's own layouts
+
+- The pause menu's rows and box take the language's numbers
+  (`andy_recomp::language::LAYOUTS`, ADR 0016). Not done, and not seen in
+  Italian: the pause menu's further screens (camera, volume, the
+  question on leaving), which the Italian build draws with code that is
+  not the reference's with other numbers; and three more functions whose
+  numbers differ between the two builds and look like layouts
+  (`0x437C40`, `0x4398B0`, `0x49C420`: which screens they are is
+  `UNVERIFIED`). The other differences between the builds' numbers are
+  not layouts (line numbers of the source in messages, room on the
+  stack).
+- French and Spanish take the same stretch from their builds if it is
+  the same code there: not run.
+
+## The joypad
+
+- The window looked for a pad once, at its start, and the system tells
+  of its pads a moment later: none was ever found (the owner, 2026-11-30).
+  The machine's joystick is now plugged in from the start wherever pads
+  can be read (Windows), and a real pad is its hands whenever it comes.
+  Type-checked for Windows; **still never run with a pad**.

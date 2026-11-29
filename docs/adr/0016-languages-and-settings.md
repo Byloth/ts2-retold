@@ -387,3 +387,20 @@ first instruction. Twelve places of the game draw through it (the hints
 of the movie viewer among them, which the other languages have in two
 lines): seen in the four languages, the English frames unchanged.
 
+
+## Addendum (2026-11-30): a language's layout is its data too
+
+The owner found the Italian pause menu cut and overlapping: the Italian
+build draws it in a wider box with its rows farther apart, and those
+numbers are written in the code, not in the texts. They are the
+language's data like its texts, so they are taken from its build:
+`language::LAYOUTS` lists the stretches of the reference's code that lay
+a screen out, and each is given the immediate numbers the other build has
+in the same instructions, if the two stretches are the same code with
+only such numbers different (compared as instructions: a small number
+makes an instruction shorter in one build). Otherwise the stretch is
+left alone and that is said. Nothing here is for one language. The list
+is by hand because most numbers that differ between two builds are not
+layouts (see `docs/BACKLOG.md`). `named-keys` reads the box's width and
+the hint's height from the code, so its prompt fits the box each
+language has.

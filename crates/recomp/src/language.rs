@@ -27,6 +27,26 @@ const WORD_SHEETS: [u32; 1] = [0x0045_25CA];
 /// The most pictures such a sheet has in any build.
 const MOST_PICTURES: usize = 4;
 
+/// The stretches of the reference build's code (where each begins and
+/// ends) that lay a screen out with numbers of their own which each
+/// language's build has different, its texts being longer or shorter: the
+/// pause menu's rows and its box, from the start of the function that
+/// draws it (`0x49FD40`) to after the box is drawn. (Further on, the
+/// builds' functions are not the same code.)
+const LAYOUTS: [(u32, u32); 1] = [(0x0049_FD40, 0x004A_02AE)];
+
+/// What became of a stretch whose layout a language has its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layout {
+    /// So many of its numbers are now the other build's.
+    Taken { start: u32, numbers: usize },
+    /// Nothing of it refers to an address, so it cannot be found in the
+    /// other build; or what stands there is not the same function with
+    /// other numbers, or one of its numbers has no room in the reference's
+    /// instruction. It is left as it is.
+    Left { start: u32 },
+}
+
 /// A place of the reference build that now refers to another text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Moved {
@@ -362,6 +382,113 @@ impl<'a> Hybrid<'a> {
             }
         }
         done
+    }
+
+    /// Gives the stretches that lay a screen out ([`LAYOUTS`]) the numbers
+    /// the other build has in them. A stretch is found in the other build
+    /// by the first address written in it, which the pairing has; it is
+    /// taken only if the two are the same instruction by instruction, with
+    /// the addresses written in them, where calls and jumps go and the
+    /// immediate numbers set aside. Then each immediate number that is not
+    /// an address is made the other build's. (The same instruction may be
+    /// longer in one build than in the other, a small number being written
+    /// in one byte: so the two are compared as instructions, not as bytes,
+    /// and a number is written in the room the reference has for it.)
+    pub fn layouts(&mut self) -> Vec<Layout> {
+        LAYOUTS.iter().map(|&(start, end)| self.layout(start, end)).collect()
+    }
+
+    fn layout(&mut self, start: u32, end: u32) -> Layout {
+        use iced_x86::{Decoder, DecoderOptions, Instruction, OpKind};
+        let left = Layout::Left { start };
+        let (reference, other) = (self.reference, self.other);
+        let sites = &self.pairing.sites;
+        let Some(&(site, there)) = sites.iter().filter(|&&(site, _)| (start..end).contains(&site)).min() else {
+            return left;
+        };
+        // Up to that address the two are as long as each other, or the
+        // comparison below finds they are not the same.
+        let other_start = there - (site - start);
+        let body = |image: &'a Image, from: u32| -> Option<&'a [u8]> {
+            let section = image.section_at(from).filter(|section| section.is_executable())?;
+            section.data.get((from - section.va) as usize..)
+        };
+        let (Some(ours), Some(theirs)) = (body(reference, start), body(other, other_start)) else {
+            return left;
+        };
+        let ours = &ours[..((end - start) as usize).min(ours.len())];
+        let is_immediate = |kind: OpKind| {
+            matches!(
+                kind,
+                OpKind::Immediate8
+                    | OpKind::Immediate16
+                    | OpKind::Immediate32
+                    | OpKind::Immediate8to16
+                    | OpKind::Immediate8to32
+            )
+        };
+        // Whether an instruction has an address written in it.
+        let has_address = |image: &Image, instruction: &Instruction| {
+            let at = instruction.ip() as u32;
+            !image.relocs_in(at, at + instruction.len() as u32).is_empty()
+        };
+        let mut decoder = Decoder::with_ip(32, ours, u64::from(start), DecoderOptions::NONE);
+        let mut their_decoder = Decoder::with_ip(32, theirs, u64::from(other_start), DecoderOptions::NONE);
+        // Where a number is written in the reference, in how many bytes,
+        // and the number.
+        let mut numbers: Vec<(u32, usize, u32)> = Vec::new();
+        while decoder.can_decode() {
+            let (a, b) = (decoder.decode(), their_decoder.decode());
+            let addressed = has_address(reference, &a);
+            if a.mnemonic() != b.mnemonic() || a.op_count() != b.op_count() || addressed != has_address(other, &b) {
+                return left;
+            }
+            for operand in 0..a.op_count() {
+                let (kind, their_kind) = (a.op_kind(operand), b.op_kind(operand));
+                if is_immediate(kind) && is_immediate(their_kind) {
+                    let (value, their_value) = (a.immediate(operand) as u32, b.immediate(operand) as u32);
+                    if value == their_value || addressed {
+                        continue;
+                    }
+                    let offsets = decoder.get_constant_offsets(&a);
+                    let size = offsets.immediate_size();
+                    let fits = match kind {
+                        OpKind::Immediate32 => true,
+                        OpKind::Immediate16 => their_value <= 0xFFFF,
+                        OpKind::Immediate8 => their_value <= 0xFF,
+                        _ => their_value as i32 == their_value as i8 as i32,
+                    };
+                    if !fits || !offsets.has_immediate() || a.op_count() > 2 {
+                        return left;
+                    }
+                    numbers.push((a.ip() as u32 + offsets.immediate_offset() as u32, size, their_value));
+                    continue;
+                }
+                let same = kind == their_kind
+                    && match kind {
+                        OpKind::Register => a.op_register(operand) == b.op_register(operand),
+                        OpKind::Memory => {
+                            a.memory_base() == b.memory_base()
+                                && a.memory_index() == b.memory_index()
+                                && a.memory_index_scale() == b.memory_index_scale()
+                                && a.segment_prefix() == b.segment_prefix()
+                                && (addressed || a.memory_displacement32() == b.memory_displacement32())
+                        }
+                        // Where a call or a jump goes moved with the code.
+                        _ => true,
+                    };
+                if !same {
+                    return left;
+                }
+            }
+        }
+        for &(at, size, value) in &numbers {
+            let section = self.image.sections.iter_mut().find(|section| section.contains(at));
+            let section = section.expect("the function is in a section");
+            let offset = (at - section.va) as usize;
+            section.data[offset..offset + size].copy_from_slice(&value.to_le_bytes()[..size]);
+        }
+        Layout::Taken { start, numbers: numbers.len() }
     }
 
     /// The image with its new sections.

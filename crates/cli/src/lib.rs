@@ -1078,8 +1078,20 @@ fn in_another_language(reference: Image) -> Result<(Image, &'static str), String
     for site in hybrid.word_sheets() {
         println!("          left as it is: the sheet of words referred to at {site:#x}, which has no pair");
     }
+    let layouts = hybrid.layouts();
     let transplant = hybrid.finish();
     println!("language  {build}: {} places refer to its texts", transplant.moved.len());
+    for layout in layouts {
+        use andy_recomp::language::Layout;
+        match layout {
+            Layout::Taken { start, numbers } => {
+                println!("          the screen laid out at {start:#x} has {numbers} numbers of its own");
+            }
+            Layout::Left { start } => {
+                println!("          left as it is: the screen laid out at {start:#x}, not the same code there");
+            }
+        }
+    }
     // What could not be told apart stays in the reference's language: said
     // every time, so that it is not taken for done.
     let latin = |image: &Image, site: &u32| -> String {

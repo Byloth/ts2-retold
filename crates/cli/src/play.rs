@@ -209,7 +209,7 @@ struct Play {
     render_scale: u32,
     mouse_wanted: bool,
     mouse_held: bool,
-    /// The joypad found when the game started, if any.
+    /// The real joypads, where they can be read.
     pads: Option<crate::pad::Pads>,
     /// Movement not yet a whole count, sideways and down.
     mouse_left_over: (f64, f64),
@@ -653,12 +653,12 @@ pub fn play(
     let mouse_wanted = [andy_runtime::mods::MOUSE_CONTROLS, andy_runtime::mods::ORBIT_CAMERA]
         .iter()
         .any(|id| mods.is_enabled(id));
-    // The game looks for joysticks once, at its start: a pad plugged in
-    // now is its joystick for the session.
+    // The game looks for joysticks once, at its start: where real pads
+    // can be read the machine's joystick is plugged in from now, at rest
+    // until a real one is.
     let mut machine = machine;
     let mut pads = crate::pad::Pads::open();
     if let Some(pads) = &mut pads {
-        println!("joypad                 {}", pads.name());
         machine.os.input.pad = Some(pads.read());
     }
     // A recording starts from the input there is before the game does.

@@ -493,22 +493,29 @@ pub fn draw_continue(m: &mut Machine) -> Result<(), Stop> {
 
 /// A hint drawn in a box by the function at `0x401FB0`: where the
 /// stretch begins (a `push` of the text, a `push` of the height, the
-/// call), where the code goes on, the height, and the characters the box
-/// has room for.
+/// call), where the code goes on, and where the code that draws the box
+/// right after (`0x401B60`) holds the box's width. The height and the
+/// width are read from the code when the hint is drawn: a language may
+/// have its own (`andy_recomp::language`).
 pub struct BoxedHint {
     pub site: u32,
     pub next: u32,
-    height: u32,
-    room: usize,
+    width_at: u32,
 }
 
-/// The pause menu's and the token prompt's "jump to select". Their boxes
-/// are drawn right after (`0x401B60`), 0xC0 and 0x166 wide on a screen of
-/// 512, where a character's 8 of 320 are 12.8: 15 and 27 characters.
+/// The pause menu's and the token prompt's "jump to select". In the
+/// reference their boxes are 0xC0 and 0x166 wide on a screen of 512,
+/// where a character's 8 of 320 are 12.8: 15 and 27 characters.
 pub static BOXED_HINTS: [BoxedHint; 2] = [
-    BoxedHint { site: 0x004A_027D, next: 0x004A_028C, height: 0x86, room: 15 },
-    BoxedHint { site: 0x0049_FF16, next: 0x0049_FF22, height: 0x7C, room: 27 },
+    BoxedHint { site: 0x004A_027D, next: 0x004A_028C, width_at: 0x004A_029E },
+    BoxedHint { site: 0x0049_FF16, next: 0x0049_FF22, width_at: 0x0049_FF2F },
 ];
+
+/// How many characters of the levels' typeface a box so wide has room
+/// for: the width is in 4096ths of a screen 512 wide.
+pub fn characters_in(width: u32) -> usize {
+    (width >> 12) as usize * 5 / 64
+}
 
 /// In place of such a stretch: the hint with the key named, set closer
 /// if it is then longer than the box. At the stretch's start the stack
@@ -524,10 +531,16 @@ pub fn draw_boxed_hint(m: &mut Machine) -> Result<(), Stop> {
     }
     let [c1, c2, c3, which] = pushed;
     let text = m.game_word(site + 1)?;
+    // The height's `push` follows the text's: of one byte, or of four.
+    let height = match m.game_word(site + 5)? {
+        short if short & 0xFF == 0x6A => (short >> 8) as u8 as i8 as u32,
+        _ => m.game_word(site + 6)?,
+    };
+    let room = characters_in(m.game_word(hint.width_at)?);
     m.set_game_word(esp - 4, text)?;
-    m.set_game_word(esp - 8, hint.height)?;
+    m.set_game_word(esp - 8, height)?;
     m.cpu.regs[4] = esp - 8;
-    draw_levels_line(m, text, hint.height, hint.room, [c1, c2, c3], which)
+    draw_levels_line(m, text, height, room, [c1, c2, c3], which)
 }
 
 /// The function that lays a dialogue's text out for its box (`0x401A00`):
@@ -791,6 +804,14 @@ mod tests {
                 assert!(!can_draw(b"%", typeface, one_table));
             }
         }
+    }
+
+    #[test]
+    fn a_box_has_room_for_the_characters_its_width_holds() {
+        // The reference's two boxes, and the Italian pause menu's.
+        assert_eq!(characters_in(0xC_0000), 15);
+        assert_eq!(characters_in(0x16_6000), 27);
+        assert_eq!(characters_in(0x16_8000), 28);
     }
 
     #[test]
