@@ -219,7 +219,7 @@ pub(crate) enum Pause {
 impl Machine {
     /// The virtual clock, in milliseconds since the machine started.
     pub(crate) fn clock_ms(&self) -> u64 {
-        self.cpu.instructions / crate::INSTRUCTIONS_PER_MS + self.threads.skipped_ms
+        self.cpu.instructions / self.instructions_per_ms + self.threads.skipped_ms
     }
 
     /// Starts a thread of the program at `entry` with one argument.

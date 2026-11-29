@@ -39,6 +39,7 @@ pub const ORBIT_CAMERA: &str = "orbit-camera";
 pub const WALKING_KEYS: &str = "walking-keys";
 pub const RENDER_SCALE: &str = "render-scale";
 pub const DRAW_DISTANCE: &str = "draw-distance";
+pub const THIRTY_FRAMES: &str = "thirty-frames";
 pub const FAR_ENEMIES: &str = "far-enemies";
 
 pub static CATALOGUE: &[Modification] = &[
@@ -138,6 +139,18 @@ pub static CATALOGUE: &[Modification] = &[
                   until its own rule wakes it, so from afar they stand as they were left and do not \
                   move. The original draws an enemy only while it updates it. Like draw-distance it \
                   costs time on the machine's clock. Decided by the owner.",
+    },
+    Modification {
+        id: THIRTY_FRAMES,
+        class: Class::Gameplay,
+        affects_simulation: true,
+        enabled_by_default: true,
+        summary: "The game shows a steady thirty frames a second (ADR 0023): its time step, which it sets \
+                  from how long the last frame took (one to four sixtieths of a second) and waits out, \
+                  is kept from being less than two sixtieths. The original shows sixty when its work \
+                  fits in a sixtieth and thirty, twenty or fifteen when it does not, changing from one \
+                  to another as the work does, and what moves does not move quite the same at each. \
+                  With it off, on a fast machine, the game shows sixty.",
     },
     Modification {
         id: WALKING_KEYS,

@@ -178,7 +178,12 @@ pub fn find_far_objects(m: &mut Machine) -> Result<(), Stop> {
     let mut far = Vec::new();
     for number in 0..OBJECT_COUNT {
         let object = OBJECTS + number * OBJECT_SIZE;
-        if far.len() == room_left || updated.contains(&object) {
+        // One the game itself counts as seen is drawn by the game. Every
+        // other is looked at, in its list or not: the list holds, at this
+        // point, the objects within a wider reach than the range, which
+        // the game drops again right after if they are not seen.
+        let seen = m.memory.read(object + OBJECT_FLAGS, 1).unwrap_or(0) & 1 != 0;
+        if far.len() == room_left || seen {
             continue;
         }
         let kind = signed_half(m, object + OBJECT_TYPE)?;
@@ -229,7 +234,12 @@ pub fn make_draw_list(m: &mut Machine) -> Result<(), Stop> {
         m.set_game_word(DRAWN + 4 * count, entry)?;
         count += 1;
     }
+    // (One seen from afar that the game goes on updating is in its list
+    // already.)
     for object in m.os.far_objects.clone() {
+        if (0..count).any(|n| m.memory.read(DRAWN + 4 * n, 4) == Some(object)) {
+            continue;
+        }
         m.set_game_word(DRAWN + 4 * count, object)?;
         count += 1;
     }

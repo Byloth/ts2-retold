@@ -24,6 +24,7 @@ pub mod keys;
 pub mod mods;
 pub mod options;
 pub mod os;
+pub mod pace;
 pub mod threads;
 pub mod typeface;
 pub mod video;
@@ -52,7 +53,9 @@ const THREAD_EXIT: u32 = 0xFFFF_FFD0;
 const STACK_TOP: u32 = 0x0020_0000;
 const STACK_SIZE: u32 = 0x0010_0000;
 const TEB_ADDRESS: u32 = 0x7FFD_E000;
-/// Speed of the virtual clock: a machine of roughly the game's era.
+/// Speed of the virtual clock on a machine of roughly the game's era: the
+/// unit of [`Machine::instructions_per_ms`], which says how many times as
+/// fast the machine is (ADR 0023).
 pub const INSTRUCTIONS_PER_MS: u64 = 50_000;
 /// How many of the most recent host calls a trace is guaranteed to keep.
 const TRACE_KEPT: usize = 20_000;
@@ -195,6 +198,9 @@ pub struct Machine {
     /// wants; a run in step with real time sets the limit to the present
     /// and is told [`Stop::Idle`] when there is nothing to do before it.
     pub clock_limit: Option<u64>,
+    /// The speed of the machine: how many instructions it runs in a
+    /// millisecond of its clock ([`INSTRUCTIONS_PER_MS`] unless set).
+    pub instructions_per_ms: u64,
 }
 
 impl Machine {
@@ -249,6 +255,7 @@ impl Machine {
             check_blocks: false,
             block_instructions: 0,
             clock_limit: None,
+            instructions_per_ms: INSTRUCTIONS_PER_MS,
         };
         machine.os.resources = image.resources.clone();
         for replacement in game::REPLACEMENTS {

@@ -66,6 +66,9 @@ USAGE:
     boot, bench and play take --scale N (1 to 8; 3 if not given): with the
     render-scale modification, triangles are drawn at N by N texels to a
     pixel of the game's picture.
+    boot, bench and play take --speed N (1 to 100; 10 if not given): the
+    machine runs N times 50,000 instructions in a millisecond of its
+    clock. 1 is a computer of the game's time.
     boot, bench and play take --distance N (1 to 8; 3 if not given): with
     the draw-distance modification, scenery and coins are drawn N times
     farther than the original draws them.
@@ -139,6 +142,7 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
     let mut record = None;
     let mut state = PathBuf::from("out/run");
     let mut scale = 3u32;
+    let mut speed = 10u64;
     let mut distance = 3u32;
     let mut yuv = None;
     let mut pcm = None;
@@ -175,6 +179,13 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
             "--interpret" => interpret = true,
             "--input" => input = Some(PathBuf::from(args.next().ok_or("--input needs a file")?)),
             "--record" => record = Some(PathBuf::from(args.next().ok_or("--record needs a file")?)),
+            "--speed" => {
+                speed = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .filter(|speed| (1..=100).contains(speed))
+                    .ok_or("--speed needs a number from 1 to 100")?;
+            }
             "--scale" => {
                 scale = args
                     .next()
@@ -416,6 +427,7 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
                 state,
                 orbit_camera_text,
                 render_scale,
+                speed,
                 draw_distance: distance,
                 page_wording,
                 frames: frames.map(|directory| (directory, frame_step)),
@@ -437,6 +449,7 @@ fn run(args: Vec<String>, compiled: Option<&'static andy_runtime::blocks::Blocks
             os.controls.page_wording = page_wording;
             os.addresses = addresses;
             let mut machine = Machine::load(&image, os);
+            machine.instructions_per_ms *= speed;
             if let Some(blocks) = blocks {
                 machine.use_blocks(blocks);
                 machine.check_blocks = check_blocks;
@@ -635,6 +648,8 @@ struct BootOptions {
     orbit_camera_text: &'static [u8],
     /// The grain triangles are drawn at (the `render-scale` modification).
     render_scale: u32,
+    /// How many times the reference machine's speed the machine runs at.
+    speed: u64,
     /// How many times farther things are drawn (`draw-distance`).
     draw_distance: u32,
     /// The wordings of the options' entry for the mouse and the camera.
@@ -684,6 +699,7 @@ fn boot(image: &Image, options: BootOptions) {
         state: write_dir,
         orbit_camera_text,
         render_scale,
+        speed,
         draw_distance,
         page_wording,
     } = options;
@@ -711,6 +727,7 @@ fn boot(image: &Image, options: BootOptions) {
     os.controls.page_wording = page_wording;
     os.addresses = addresses;
     let mut machine = Machine::load(image, os);
+    machine.instructions_per_ms *= speed;
     if let Some(blocks) = blocks {
         machine.use_blocks(blocks);
         machine.check_blocks = check_blocks;
@@ -782,7 +799,7 @@ fn boot(image: &Image, options: BootOptions) {
     let clock_limit = seconds.map(|seconds| seconds * 1000);
     machine.clock_limit = clock_limit;
     let budget = clock_limit.map_or(limit, |clock| {
-        limit.min(clock.saturating_sub(machine.clock()) * andy_runtime::INSTRUCTIONS_PER_MS)
+        limit.min(clock.saturating_sub(machine.clock()) * machine.instructions_per_ms)
     });
     let stop = if bench { measure(&mut machine, budget) } else { machine.run(budget) };
     let stop = match stop {

@@ -27,7 +27,7 @@ use crate::gauge::{self, Reading};
 
 /// Instructions the machine runs before the window is looked at again: two
 /// milliseconds of its clock.
-const STRETCH: u64 = 2 * andy_runtime::INSTRUCTIONS_PER_MS;
+
 /// How often the gauge takes a new reading.
 const READING_EVERY: Duration = Duration::from_millis(500);
 /// How long the machine may run before events are handled again.
@@ -617,7 +617,7 @@ impl Play {
                 self.machine.os.input.pad = Some(pads.read());
             }
             let running = Instant::now();
-            let stop = self.machine.run(STRETCH);
+            let stop = self.machine.run(2 * self.machine.instructions_per_ms);
             self.meter.busy += running.elapsed();
             match stop {
                 Stop::Budget | Stop::Idle => {}

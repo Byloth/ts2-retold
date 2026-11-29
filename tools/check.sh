@@ -38,7 +38,11 @@ unset TS2_LANGUAGE_DIR TS2_OTHER_DISCS
 # it comes, from the state kept in out/state/NAME-inizio (a saved game):
 # it is run in the interpreter by either program, the compiled game being
 # the English one, and needs the Italian disc in ref/game-it.
-runs="level:260 pause:200 options:170 options-list:135 en-menu:150 mouse-page:205 robot:94:new stairs:90:new wall:100:new orbit:64:new-orbit visor:70:new-orbit pad:64:new-orbit wasd:59:new-orbit cameras:74:new-orbit albero:150:played-it tilt:62:new-orbit vuoto:120:played-it scale:110:played-it basso:160:played-it"
+runs="level:260 pause:200 options:170 options-list:135 en-menu:150 mouse-page:205 robot:94:new stairs:90:new wall:100:new orbit:64:new-orbit visor:70:new-orbit pad:64:new-orbit wasd:59:new-orbit cameras:74:new-orbit albero:150:played-it tilt:62:new-orbit vuoto:120:played-it scale:110:played-it basso:160:played-it walk:70:new-now"
+
+# Every recording so far was made on the machine at the speed of a
+# computer of the game's time, and with the game setting its own pace.
+pace="--speed 1 --without thirty-frames"
 
 mkdir -p out/check
 one() {
@@ -57,6 +61,10 @@ one() {
     grain="--without render-scale --without draw-distance --without far-enemies"
     case $rest in *:new*) rm -rf "$state"; mkdir -p "$state" ;; esac
     case $rest in *-orbit) camera= ;; esac
+    # `new-now` is a recording of the game as it comes now: the fast
+    # machine, thirty frames, the camera turned by the mouse.
+    run_pace=$pace
+    case $rest in *-now) camera=; run_pace= ;; esac
     language=
     case $rest in
         *:played-it)
@@ -73,7 +81,7 @@ one() {
     # (Each run is a shell of its own: the language is that run's alone.)
     if [ -n "$language" ]; then export TS2_LANGUAGE_DIR="$PWD/ref/game-it"; fi
     "$program" boot --limit 12000000000 --seconds "$seconds" --gpu --state "$state" \
-        $camera $grain $language \
+        $run_pace $camera $grain $language \
         --input "out/input/$name.txt" --frames "$work/frames" --frame-step 100 \
         --sound "$work/sound.wav" > "$work/log.txt" 2>&1 || true
     {
