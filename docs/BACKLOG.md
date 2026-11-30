@@ -22,6 +22,23 @@ out of here into the roadmap or an ADR when work on them starts.
 
 ## Features asked for by the owner
 
+- **Better-looking assets** (the owner, 2026-11-30; nothing decided, no
+  ADR yet). Three things, in his order: (1) what is drawn as sprites is
+  very coarse: the typefaces, coins, the tokens; (2) the textures of the
+  models and of the levels; (3) the models themselves, more polygons and
+  less angular, perhaps not needed once the textures are better: kept
+  here to look at. He has Blender with an MCP server at hand.
+  What bounds it: rule 1. A picture or a model made from the game's is
+  derived from it and cannot be in the repository or in a published
+  build; so whatever improves them has to be a program that runs on the
+  user's machine on the user's own copy (as the recompiler does), or
+  work the project draws from nothing. To be found out before deciding:
+  an enlarging method whose code and weights have a licence this project
+  can take and a size worth downloading; where enlarged pictures enter
+  (the video backend already keeps textures apart from the game's
+  surfaces, ADR 0014); what the sprites' sheets and the game's own
+  writing into textures ask of it. All `UNVERIFIED`.
+
 - **A "Video" entry in the game's Options menu** (the executable already has
   a `video options` string, whether as a working menu is `UNVERIFIED`):
   resolution, visual quality, windowed or full screen, and the other usual
