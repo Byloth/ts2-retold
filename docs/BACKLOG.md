@@ -3,6 +3,23 @@
 Things decided but not scheduled, and gaps left open on purpose. Items move
 out of here into the roadmap or an ADR when work on them starts.
 
+## Next time, first (the owner, 2026-11-30)
+
+1. **The game's aim back outside the visor, with the scatter kept.**
+   `straight-shots` does two things at once; they are to be two
+   modifications: the game's help on or off, and the scatter. Wanted:
+   outside the visor the game helps as the original does (it looks for
+   the object nearest the character's facing) and the shot is then off
+   by the scatter, little standing, more running; in the visor as now
+   (exact standing, scattered moving, no help). To read first: the help
+   has two forms, steering the shot and turning the character towards
+   the target; when each happens, where the scatter goes after the game
+   has chosen the direction, and whether the turning suits the camera
+   turned by the mouse, are `UNVERIFIED`.
+2. **The joypad's triggers**: left held to take aim, right to fire (see
+   "The joypad" below), then the directional pad and "back" in the
+   menus, then vibration.
+
 ## Features asked for by the owner
 
 - **A "Video" entry in the game's Options menu** (the executable already has
