@@ -464,8 +464,8 @@ Added by the owner the same day:
   `docs/CODE-DISCOVERY.md`): the game balances that with shots that find
   their target by themselves. With `straight-shots` they do not. The
   owner's answer (ADR 0021, point 21): in the visor a shot is exact while
-  he stands. Whether the boss can be beaten that way, by aiming, is for
-  him to play: not seen.
+  he stands. The owner then beat a level's boss with `straight-shots`
+  on, taking aim in the visor every time (2026-11-30): settled.
 
 ## A language's own layouts
 
