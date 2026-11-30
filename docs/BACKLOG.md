@@ -488,4 +488,15 @@ Added by the owner the same day:
   of its pads a moment later: none was ever found (the owner, 2026-11-30).
   The machine's joystick is now plugged in from the start wherever pads
   can be read (Windows), and a real pad is its hands whenever it comes.
-  Type-checked for Windows; **still never run with a pad**.
+  Type-checked for Windows. The owner then played with a pad
+  (2026-11-30): it is found and the game answers to it.
+- **Next, from the owner's notes after playing with it (2026-11-30):**
+  1. The directional pad (the hat) does nothing in the menus.
+  2. "Back" in the menus is on Select: it is to be the circle or the
+     triangle (B or Y), by the pad's kind.
+  3. The triggers are not used. As agreed for the visor (ADR 0021), a
+     pad is to aim like a first-person game: left trigger held to take
+     aim, right trigger to fire.
+  4. Vibration: to be looked into and, if it can be done, added (what
+     the game has of it, if anything, is `UNVERIFIED`; the pad library
+     has force feedback).
